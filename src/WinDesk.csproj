@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Management" />
+    <EmbeddedResource Include="fonts/BeVietnamPro-Regular.ttf" LogicalName="BeVietnamPro-Regular.ttf" />
+    <EmbeddedResource Include="fonts/BeVietnamPro-Bold.ttf" LogicalName="BeVietnamPro-Bold.ttf" />
+    <EmbeddedResource Include="fonts/OFL.txt" LogicalName="BeVietnamPro-OFL.txt" />
+  </ItemGroup>
+</Project>
