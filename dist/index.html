@@ -165,6 +165,38 @@ video.cam.mirror{transform:scaleX(-1)}
   border-top:1px solid rgba(255,255,255,.05);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 
+/* Showcase Fullscreen Mode (Trình chiếu) */
+.showcase-ov{
+  position:fixed;inset:0;z-index:9998;display:none;flex-direction:column;justify-content:space-between;
+  padding:32px 44px;color:#f5f6fc;overflow:hidden;
+  background:
+    radial-gradient(ellipse 80% 80% at 12% -15%, rgba(89,64,194,.46), transparent 65%),
+    radial-gradient(ellipse 75% 80% at 92% 95%, rgba(12,159,193,.52), transparent 65%),
+    linear-gradient(135deg, #151b2c 0%, #091529 100%);
+}
+.showcase-ov.open{display:flex}
+.sc-top{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.sc-brand{font-size:14px;font-weight:700;color:#b2a3ff;letter-spacing:.5px}
+.sc-badge{background:#188048;color:#fff;padding:7px 16px;border-radius:999px;font-weight:700;font-size:13px}
+.sc-hero{margin:10px 0 14px}
+.sc-model{font-size:clamp(28px,4vw,46px);font-weight:700;line-height:1.15;color:#fff;outline:none}
+.sc-sub{font-size:15px;color:#bac1d6;margin-top:6px}
+.sc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;flex:1;align-content:center}
+.sc-card{
+  background:rgba(22,26,40,.88);border:1px solid rgba(255,255,255,.1);border-radius:16px;
+  padding:20px 22px;display:flex;flex-direction:column;justify-content:center;min-height:145px;
+}
+.sc-bar{width:44px;height:5px;border-radius:3px;margin-bottom:12px}
+.sc-cap{font-size:12.5px;font-weight:700;color:#bac1d6;letter-spacing:.5px;text-transform:uppercase}
+.sc-val{font-size:clamp(18px,2vw,25px);font-weight:700;color:#fff;margin-top:8px;line-height:1.25}
+.sc-note{font-size:13.5px;color:#bac1d6;margin-top:6px;line-height:1.4}
+.sc-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:16px;
+  background:rgba(28,31,46,.88);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:13px 20px;
+}
+.sc-foot-txt{font-size:14.5px;font-weight:700;color:#fff;outline:none}
+@media (max-width:900px){.sc-grid{grid-template-columns:repeat(2,1fr)}.showcase-ov{padding:18px}}
+
 /* Overlays */
 .overlay{position:fixed;inset:0;z-index:9999;display:none;cursor:pointer;user-select:none}
 .overlay.open{display:block}
@@ -239,6 +271,7 @@ video.cam.mirror{transform:scaleX(-1)}
       <div class="actions">
         <button class="btn" id="refreshBtn" type="button">Làm mới</button>
         <button class="btn" id="copyReportBtn" type="button">Sao chép</button>
+        <button class="btn" id="showcaseBtn" type="button">Trình chiếu</button>
         <a class="btn accent" id="topCtaBtn" href="./WinDesk.zip" download>Tải WinDesk (.zip)</a>
       </div>
     </header>
@@ -495,6 +528,32 @@ video.cam.mirror{transform:scaleX(-1)}
   <footer class="statusbar" id="statusBar">HoangPhat360.Vn by Trần Quang Vũ · Đang đọc thông số thiết bị…</footer>
 </div>
 
+<!-- SHOWCASE FULLSCREEN (TRÌNH CHIẾU) -->
+<div class="showcase-ov" id="showcaseOverlay">
+  <div>
+    <div class="sc-top">
+      <div class="sc-brand">HOANGPHAT360.VN by Trần Quang Vũ · THÔNG SỐ KIỂM ĐỊNH THỰC TẾ</div>
+      <div class="sc-badge">✓ ĐÃ KIỂM ĐỊNH · SẴN SÀNG</div>
+    </div>
+    <div class="sc-hero">
+      <div class="sc-model" id="scModel" contenteditable="true" title="Bấm để sửa tên máy khi quay clip">—</div>
+      <div class="sc-sub" id="scSub">—</div>
+    </div>
+  </div>
+  <div class="sc-grid">
+    <div class="sc-card"><div class="sc-bar" style="background:#7331c6"></div><div class="sc-cap">BỘ VI XỬ LÝ (CPU)</div><div class="sc-val" id="scCpu">—</div><div class="sc-note" id="scCpuSub">—</div></div>
+    <div class="sc-card"><div class="sc-bar" style="background:#2a59cd"></div><div class="sc-cap">BỘ NHỚ (RAM)</div><div class="sc-val" id="scRam">—</div><div class="sc-note" id="scRamSub">—</div></div>
+    <div class="sc-card"><div class="sc-bar" style="background:#0d8eb3"></div><div class="sc-cap">ĐỒ HỌA (GPU)</div><div class="sc-val" id="scGpu">—</div><div class="sc-note" id="scGpuSub">—</div></div>
+    <div class="sc-card"><div class="sc-bar" style="background:#b23850"></div><div class="sc-cap">MÀN HÌNH</div><div class="sc-val" id="scScr">—</div><div class="sc-note" id="scScrSub">—</div></div>
+    <div class="sc-card"><div class="sc-bar" style="background:#188048"></div><div class="sc-cap">PIN &amp; NGUỒN</div><div class="sc-val" id="scBat">—</div><div class="sc-note" id="scBatSub">—</div></div>
+    <div class="sc-card"><div class="sc-bar" style="background:#5940c2"></div><div class="sc-cap">CAMERA · AUDIO · MẠNG</div><div class="sc-val" id="scMedia">—</div><div class="sc-note" id="scNet">—</div></div>
+  </div>
+  <div class="sc-foot">
+    <div class="sc-foot-txt" id="scFoot" contenteditable="true" title="Bấm để gõ nhanh giá bán hoặc ưu đãi">HOÀNG PHÁT 360 · Tổng đài: 1900.2018 · hoangphat360.vn · CN Q.5 · CN Q.1 · CN Q.7</div>
+    <button class="btn" id="scCloseBtn" type="button">Thoát (Esc)</button>
+  </div>
+</div>
+
 <!-- FULLSCREEN OVERLAYS -->
 <div class="overlay" id="screenOverlay"><div class="overlay-hud" id="screenHud"></div></div>
 <div class="overlay" id="touchOverlay">
@@ -706,6 +765,35 @@ async function readAllSystemInfo() {
 }
 readAllSystemInfo();
 document.getElementById('refreshBtn').onclick = readAllSystemInfo;
+
+const scOverlay = document.getElementById('showcaseOverlay');
+function openShowcase() {
+  document.getElementById('scModel').textContent = document.getElementById('devName').textContent;
+  document.getElementById('scSub').textContent = document.getElementById('devSub').textContent;
+  document.getElementById('scCpu').textContent = document.getElementById('hwCpu').textContent;
+  document.getElementById('scCpuSub').textContent = document.getElementById('hwCpuSub').textContent;
+  document.getElementById('scRam').textContent = document.getElementById('hwRam').textContent;
+  document.getElementById('scRamSub').textContent = document.getElementById('hwRamSub').textContent;
+  document.getElementById('scGpu').textContent = document.getElementById('hwGpu').textContent;
+  document.getElementById('scGpuSub').textContent = document.getElementById('hwGpuSub').textContent;
+  document.getElementById('scScr').textContent = document.getElementById('mScrVal').textContent + ' · ' + document.getElementById('hwScr').textContent;
+  document.getElementById('scScrSub').textContent = document.getElementById('hwScrSub').textContent;
+  document.getElementById('scBat').textContent = document.getElementById('hwBat').textContent;
+  document.getElementById('scBatSub').textContent = document.getElementById('hwBatSub').textContent;
+  document.getElementById('scMedia').textContent = document.getElementById('hwMedia').textContent;
+  document.getElementById('scNet').textContent = document.getElementById('hwNet').textContent + ' · ' + document.getElementById('hwNetSub').textContent;
+  scOverlay.classList.add('open');
+  if (scOverlay.requestFullscreen) scOverlay.requestFullscreen().catch(() => {});
+}
+function closeShowcase() {
+  scOverlay.classList.remove('open');
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+document.getElementById('showcaseBtn').onclick = openShowcase;
+document.getElementById('scCloseBtn').onclick = closeShowcase;
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && scOverlay.classList.contains('open')) closeShowcase();
+});
 
 // Screen Test
 const screenModes = [
