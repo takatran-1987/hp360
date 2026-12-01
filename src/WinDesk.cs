@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.7.2";
+    private const string AppVersion = "3.8.0";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -601,7 +601,8 @@ internal sealed class WinDesk : Form
             StatusOk = lastDriverErrors == 0,
             FooterNote = note
         };
-        HardwareTester.ShowShowcase(this, data);
+        HardwareTester.OpenLiquidGlassShowcaseHtml(data, HardwareTester.BuildSalesPostText(BuildReportData()));
+        status.Text = "Đã mở Trình chiếu Liquid Glass trên trình duyệt (bấm F11 để toàn màn hình).";
     }
 
     private HardwareTester.ReportCardData BuildReportData()

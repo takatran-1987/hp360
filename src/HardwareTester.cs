@@ -217,6 +217,100 @@ internal static class HardwareTester
         public string FooterNote;
     }
 
+    public static string OpenLiquidGlassShowcaseHtml(ShowcaseData data, string salesPostText)
+    {
+        string path = Path.Combine(Path.GetTempPath(), "HP360-Showcase.html");
+        int batPct = data.BatteryPercent.HasValue ? Math.Max(0, Math.Min(100, data.BatteryPercent.Value)) : 0;
+        string batRingOffset = (163.36 * (1.0 - batPct / 100.0)).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+        string batRingLabel = data.BatteryPercent.HasValue ? (batPct + "%") : "N/A";
+        string model = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(data.Model) ? Environment.MachineName : data.Model);
+        string sub = WebUtility.HtmlEncode(data.Subtitle ?? "");
+        string cpuT = WebUtility.HtmlEncode(data.CpuTitle ?? "—");
+        string cpuS = WebUtility.HtmlEncode((data.CpuSub ?? "").Replace("\r\n", " · "));
+        string ramT = WebUtility.HtmlEncode(data.RamTitle ?? "—");
+        string ramS = WebUtility.HtmlEncode((data.RamSub ?? "").Replace("\r\n", " · "));
+        string diskT = WebUtility.HtmlEncode(data.DiskTitle ?? "—");
+        string diskS = WebUtility.HtmlEncode((data.DiskSub ?? "").Replace("\r\n", " · "));
+        string scrT = WebUtility.HtmlEncode(data.ScreenTitle ?? "—");
+        string scrS = WebUtility.HtmlEncode((data.ScreenSub ?? "").Replace("\r\n", " · "));
+        string batT = WebUtility.HtmlEncode(data.BatteryTitle ?? "—");
+        string batS = WebUtility.HtmlEncode((data.BatterySub ?? "").Replace("\r\n", " · "));
+        string gpuT = WebUtility.HtmlEncode(data.GpuTitle ?? "—");
+        string gpuS = WebUtility.HtmlEncode((data.GpuSub ?? "").Replace("\r\n", " · "));
+        string salesJs = (salesPostText ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r\n", "\\n").Replace("\n", "\\n");
+
+        string html = "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\">"
+            + "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+            + "<title>" + model + " · HoangPhat360.Vn</title>"
+            + "<style>"
+            + ":root{--accent:#22d3ee;--accent-bg:rgba(34,211,238,.22);--accent-glow:rgba(34,211,238,.48);--glass:rgba(255,255,255,.05);--glass-strong:rgba(255,255,255,.1);--border:rgba(255,255,255,.15);--text:#f5f8fc;--muted:rgba(224,236,248,.76)}"
+            + "body.theme-light{--accent:#2563eb;--accent-bg:rgba(37,99,235,.16);--accent-glow:rgba(37,99,235,.32);--glass:rgba(255,255,255,.78);--glass-strong:rgba(255,255,255,.95);--border:rgba(15,23,42,.12);--text:#0f172a;--muted:#475569;background:linear-gradient(145deg,#f4f7fc,#e8effa)!important}"
+            + "*{box-sizing:border-box}html,body{margin:0;min-height:100vh;color:var(--text);font:14px/1.55 'Segoe UI',system-ui,sans-serif;"
+            + "background-color:#03060c;background-image:radial-gradient(ellipse 62% 24% at 32% 8%,rgba(16,178,198,.62),transparent 72%),radial-gradient(ellipse 52% 22% at 88% 18%,rgba(108,58,196,.52),transparent 70%),radial-gradient(ellipse 75% 32% at 45% 24%,rgba(24,78,176,.55),transparent 75%),linear-gradient(180deg,#071929 0%,#040914 48%,#020408 100%);background-attachment:fixed}"
+            + ".shell{max-width:1240px;margin:0 auto;padding:28px 36px 42px}"
+            + ".topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}"
+            + ".clock-group{display:flex;align-items:center;gap:16px}.clock{font-size:44px;font-weight:300;letter-spacing:1px;line-height:1}"
+            + ".vdiv{width:1px;height:36px;background:var(--border)}.brand-top{font-size:12px;font-weight:700;letter-spacing:1.3px;text-transform:uppercase}.brand-date{font-size:12px;color:var(--muted)}"
+            + ".top-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}"
+            + ".pill{display:inline-flex;align-items:center;height:36px;padding:0 15px;border-radius:999px;border:1px solid var(--border);background:var(--glass);backdrop-filter:blur(16px);color:var(--text);font:600 13px/1 inherit;cursor:pointer;transition:.16s}"
+            + ".pill:hover{background:var(--glass-strong);border-color:var(--accent);box-shadow:0 0 18px var(--accent-glow)}.pill.accent{background:var(--accent-bg);border-color:var(--accent)}"
+            + ".hero{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:8px}.hero-title{margin:0;font-size:clamp(30px,4vw,46px);font-weight:600;line-height:1.12;outline:none}"
+            + ".ok-badge{padding:6px 14px;border-radius:999px;background:rgba(29,185,107,.18);border:1px solid rgba(29,185,107,.58);color:#4ade80;font-size:12px;font-weight:700;letter-spacing:.5px}"
+            + ".hero-sub{color:var(--muted);font-size:13.5px;margin-bottom:20px}"
+            + ".grid-6{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}"
+            + ".gcard{position:relative;overflow:hidden;border-radius:18px;padding:20px 22px;min-height:178px;display:flex;flex-direction:column;justify-content:space-between;color:#fff;border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(22px);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.4),0 12px 32px rgba(0,0,0,.44)}"
+            + ".gcard::before{content:'';position:absolute;inset:0 0 auto 0;height:55%;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.04) 55%,transparent 100%);border-radius:18px 18px 50% 50% / 18px 18px 22px 22px}"
+            + ".c-violet{background:linear-gradient(180deg,rgba(72,62,102,.52),rgba(36,24,72,.80) 52%,rgba(139,76,246,.88));border-color:rgba(182,148,255,.45)}"
+            + ".c-blue{background:linear-gradient(180deg,rgba(56,76,112,.52),rgba(20,38,84,.80) 52%,rgba(45,108,238,.88));border-color:rgba(130,178,255,.45)}"
+            + ".c-teal{background:linear-gradient(180deg,rgba(58,86,98,.52),rgba(16,52,68,.80) 52%,rgba(14,165,192,.88));border-color:rgba(103,232,249,.44)}"
+            + ".c-coral{background:linear-gradient(180deg,rgba(96,64,78,.52),rgba(62,24,42,.80) 52%,rgba(225,74,106,.88));border-color:rgba(253,164,175,.45)}"
+            + ".c-disney{background:linear-gradient(180deg,rgba(112,136,150,.58),rgba(16,96,124,.84) 50%,rgba(20,218,232,.92));border-color:rgba(135,246,255,.72);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 0 34px rgba(20,218,232,.40)}"
+            + ".c-emerald{background:linear-gradient(180deg,rgba(54,84,74,.52),rgba(16,52,42,.80) 52%,rgba(22,176,112,.88));border-color:rgba(110,231,183,.45)}"
+            + ".gt,.gm,.gb{position:relative;z-index:1}.gt{display:flex;justify-content:space-between;align-items:center}"
+            + ".cap{font-size:12.5px;font-weight:700;letter-spacing:.4px;color:rgba(255,255,255,.88)}"
+            + ".gm{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 6px}"
+            + ".val{font-size:clamp(19px,2vw,26px);font-weight:700;line-height:1.22;color:#fff;word-break:break-word}"
+            + ".ico{width:42px;height:42px;border-radius:12px;flex-shrink:0;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center}"
+            + ".sub{font-size:12.5px;color:rgba(245,250,255,.90);line-height:1.45}"
+            + ".ring{position:relative;width:66px;height:66px;flex-shrink:0}.ring svg{width:66px;height:66px;transform:rotate(-90deg)}"
+            + ".rbg{fill:none;stroke:rgba(0,0,0,.28);stroke-width:6}.rfg{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-dasharray:163.36;stroke-dashoffset:" + batRingOffset + ";filter:drop-shadow(0 0 6px rgba(255,255,255,.85))}"
+            + ".rtxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}"
+            + ".footer{background:var(--glass);border:1px solid var(--border);border-radius:14px;padding:14px 20px;backdrop-filter:blur(16px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}"
+            + "body.full .shell{min-height:100vh;display:flex;flex-direction:column;justify-content:center}"
+            + "@media(max-width:920px){.grid-6{grid-template-columns:repeat(2,1fr)}}"
+            + "@media print{.top-actions{display:none}}"
+            + "</style></head><body><div class=\"shell\">"
+            + "<header class=\"topbar\"><div class=\"clock-group\"><div class=\"clock\" id=\"clk\">" + DateTime.Now.ToString("HH:mm") + "</div><div class=\"vdiv\"></div>"
+            + "<div><div class=\"brand-top\">HOANGPHAT360.VN BY TRẦN QUANG VŨ</div><div class=\"brand-date\">" + DateTime.Now.ToString("dd/MM/yyyy") + " · THÔNG SỐ PHẦN CỨNG THỰC TẾ</div></div></div>"
+            + "<div class=\"top-actions\"><button class=\"pill accent\" id=\"fsBtn\" onclick=\"toggleFS()\">Toàn màn hình (F11)</button>"
+            + "<button class=\"pill\" onclick=\"copySales(this)\">Copy báo giá Zalo</button>"
+            + "<button class=\"pill\" onclick=\"document.body.classList.toggle('theme-light')\">Đổi sáng / tối</button>"
+            + "<button class=\"pill\" onclick=\"window.print()\">In / Lưu PDF</button></div></header>"
+            + "<div class=\"hero\"><h1 class=\"hero-title\" contenteditable=\"true\" title=\"Bấm để sửa tên máy hoặc thêm giá bán khi quay clip\">" + model + "</h1>"
+            + "<span class=\"ok-badge\">✓ HOANGPHAT360.VN · THÔNG SỐ THỰC TẾ</span></div>"
+            + "<div class=\"hero-sub\">" + sub + "</div>"
+            + "<div class=\"grid-6\">"
+            + "<div class=\"gcard c-violet\"><div class=\"gt\"><span class=\"cap\">CPU</span></div><div class=\"gm\"><div class=\"val\">" + cpuT + "</div><div class=\"ico\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><rect x=\"5\" y=\"5\" width=\"14\" height=\"14\" rx=\"2\"/><rect x=\"9\" y=\"9\" width=\"6\" height=\"6\"/></svg></div></div><div class=\"gb\"><div class=\"sub\">" + cpuS + "</div></div></div>"
+            + "<div class=\"gcard c-blue\"><div class=\"gt\"><span class=\"cap\">RAM</span></div><div class=\"gm\"><div class=\"val\">" + ramT + "</div><div class=\"ico\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><rect x=\"2\" y=\"6\" width=\"20\" height=\"12\" rx=\"2\"/><path d=\"M6 10v4M10 10v4M14 10v4M18 10v4\"/></svg></div></div><div class=\"gb\"><div class=\"sub\">" + ramS + "</div></div></div>"
+            + "<div class=\"gcard c-teal\"><div class=\"gt\"><span class=\"cap\">Ổ CỨNG</span></div><div class=\"gm\"><div class=\"val\">" + diskT + "</div><div class=\"ico\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5\"/></svg></div></div><div class=\"gb\"><div class=\"sub\">" + diskS + "</div></div></div>"
+            + "<div class=\"gcard c-coral\"><div class=\"gt\"><span class=\"cap\">MÀN HÌNH</span></div><div class=\"gm\"><div class=\"val\">" + scrT + "</div><div class=\"ico\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><path d=\"M8 21h8M12 17v4\"/></svg></div></div><div class=\"gb\"><div class=\"sub\">" + scrS + "</div></div></div>"
+            + "<div class=\"gcard c-disney\"><div class=\"gt\"><span class=\"cap\">PIN</span></div><div class=\"gm\"><div class=\"val\">" + batT + "</div><div class=\"ring\"><svg viewBox=\"0 0 60 60\"><circle class=\"rbg\" cx=\"30\" cy=\"30\" r=\"26\"/><circle class=\"rfg\" cx=\"30\" cy=\"30\" r=\"26\"/></svg><div class=\"rtxt\">" + batRingLabel + "</div></div></div><div class=\"gb\"><div class=\"sub\">" + batS + "</div></div></div>"
+            + "<div class=\"gcard c-emerald\"><div class=\"gt\"><span class=\"cap\">GPU</span></div><div class=\"gm\"><div class=\"val\">" + gpuT + "</div><div class=\"ico\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\"><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><circle cx=\"8\" cy=\"12\" r=\"2.5\"/><circle cx=\"16\" cy=\"12\" r=\"2.5\"/></svg></div></div><div class=\"gb\"><div class=\"sub\">" + gpuS + "</div></div></div>"
+            + "</div>"
+            + "<div class=\"footer\"><div contenteditable=\"true\"><strong style=\"color:var(--accent)\">HOÀNG PHÁT 360 · Tổng đài: 1900.2018 · Website: hoangphat360.vn</strong><br>"
+            + "CN1: 358–360 Trần Hưng Đạo, P.2, Q.5 (0707.62.1818) &nbsp;|&nbsp; CN2: 114 Tôn Thất Tùng, P. Bến Thành, Q.1 (0707.67.1818) &nbsp;|&nbsp; CN3: 485A Nguyễn Thị Thập, P. Tân Hưng, Q.7 (0907.610.620)</div>"
+            + "<img width=\"64\" height=\"64\" style=\"border-radius:8px;background:#fff;padding:3px\" alt=\"QR\" src=\"https://api.qrserver.com/v1/create-qr-code/?size=140x140&amp;data=https://hoangphat360.vn\"></div>"
+            + "</div><script>"
+            + "setInterval(()=>{const d=new Date();document.getElementById('clk').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');},15000);"
+            + "function toggleFS(){const f=!document.fullscreenElement;if(f){document.body.classList.add('full');document.documentElement.requestFullscreen().catch(()=>{});}else{document.body.classList.remove('full');document.exitFullscreen().catch(()=>{});}}"
+            + "function copySales(b){navigator.clipboard.writeText(\"" + salesJs + "\").then(()=>{b.textContent='Đã copy!';setTimeout(()=>b.textContent='Copy báo giá Zalo',2000);});}"
+            + "</script></body></html>";
+
+        File.WriteAllText(path, html, Encoding.UTF8);
+        Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        return path;
+    }
+
     public static void ShowShowcase(Form owner, ShowcaseData data)
     {
         using (var form = new ShowcaseForm(data))
