@@ -232,8 +232,7 @@ internal sealed class WinDesk : Form
         var driverBox = new MetricCard(SurfaceColor, SurfaceColor) { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(14, 12, 14, 12) };
         var driverLabel = new Label
         {
-            Text = "Bấm "Quét lỗi Driver" để kiểm tra nhanh các thiết bị đang thiếu hoặc lỗi driver trong Device Manager.",
-            Dock = DockStyle.Top,
+Text = "Bấm Quét lỗi Driver để kiểm tra nhanh các thiết bị đang thiếu hoặc lỗi driver trong Device Manager.",Dock = DockStyle.Top,
             AutoSize = true,
             MaximumSize = new Size(920, 0),
             ForeColor = SecondaryTextColor,
@@ -257,9 +256,7 @@ internal sealed class WinDesk : Form
             else
             {
                 driverSummary = "Phát hiện " + issues.Count + " thiết bị có lỗi:
-- " + string.Join("
-- ", issues);
-                driverLabel.ForeColor = Color.FromArgb(255, 168, 120);
+driverSummary = "Phát hiện " + issues.Count + " thiết bị có lỗi:\r\n- " + string.Join("\r\n- ", issues);
                 driverLabel.Text = driverSummary;
             }
             scanBtn.Enabled = true;
