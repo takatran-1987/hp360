@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.8.0";
+    private const string AppVersion = "4.0.0";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -96,11 +96,16 @@ internal sealed class WinDesk : Form
     }
 
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(true);
-        Application.Run(new WinDesk());
+        if (args != null && args.Contains("--legacy"))
+        {
+            Application.Run(new WinDesk());
+            return;
+        }
+        LiquidShell.Run(AppVersion, CollectSnapshotJson, ToggleStressApi, CheckUpdateApi);
     }
 
     private WinDesk()
@@ -1747,4 +1752,247 @@ internal sealed class WinDesk : Form
             return request;
         }
     }
+
+    private static CancellationTokenSource apiStressCts;
+    private static volatile bool apiStressActive;
+
+    private static string ToggleStressApi()
+    {
+        if (apiStressCts != null)
+        {
+            apiStressCts.Cancel();
+            return "{\"active\":false}";
+        }
+        apiStressCts = new CancellationTokenSource();
+        apiStressActive = true;
+        var token = apiStressCts.Token;
+        int workers = Math.Max(1, Environment.ProcessorCount);
+        var tasks = new List<Task>();
+        for (int i = 0; i < workers; i++)
+        {
+            tasks.Add(Task.Run(() =>
+            {
+                double x = 1.0001;
+                while (!token.IsCancellationRequested)
+                {
+                    x = Math.Sqrt(x * 1.000001 + 1.0);
+                    if (x > 1e9) x = 1.0001;
+                }
+            }, token));
+        }
+        Task.Run(async () =>
+        {
+            try { await Task.Delay(30000, token); }
+            catch (TaskCanceledException) { }
+            finally
+            {
+                apiStressActive = false;
+                if (apiStressCts != null) { apiStressCts.Cancel(); apiStressCts.Dispose(); apiStressCts = null; }
+                try { await Task.WhenAll(tasks); } catch { }
+            }
+        });
+        return "{\"active\":true}";
+    }
+
+    private static string CheckUpdateApi()
+    {
+        try
+        {
+            string result = DownloadUpdate();
+            if (result == null)
+                return "{\"restarting\":false,\"message\":\"Bạn đang dùng bản mới nhất (v" + AppVersion + ").\"}";
+            Process.Start(result);
+            return "{\"restarting\":true,\"message\":\"Đã tải bản mới, đang khởi động lại WinDesk…\"}";
+        }
+        catch (Exception ex)
+        {
+            return "{\"restarting\":false,\"message\":\"" + LiquidShell.JsonEsc("Không cập nhật được: " + ex.Message) + "\"}";
+        }
+    }
+
+    private static string CollectSnapshotJson()
+    {
+        var usage = HardwareDetails.ReadUsage();
+        var processors = Read("SELECT Name,NumberOfCores,NumberOfLogicalProcessors,LoadPercentage,CurrentClockSpeed,MaxClockSpeed FROM Win32_Processor",
+            row => new { Name = Convert.ToString(row["Name"]).Trim(), Cores = row["NumberOfCores"],
+                         Threads = row["NumberOfLogicalProcessors"], Load = row["LoadPercentage"] as ushort?,
+                         Clock = Convert.ToUInt32(row["CurrentClockSpeed"]), MaxClock = Convert.ToUInt32(row["MaxClockSpeed"]) });
+        var loads = processors.Where(cpu => cpu.Load.HasValue).Select(cpu => (int)cpu.Load.Value).ToArray();
+        int? cpuUsage = loads.Length == 0 ? usage[0] : Math.Max(0, Math.Min(100, (int)Math.Round(loads.Average())));
+
+        var memory = Read("SELECT TotalVisibleMemorySize,FreePhysicalMemory,Caption,BuildNumber,OSArchitecture FROM Win32_OperatingSystem",
+            row => new { Total = row["TotalVisibleMemorySize"], Free = row["FreePhysicalMemory"],
+                         Caption = Convert.ToString(row["Caption"]), Build = Convert.ToString(row["BuildNumber"]),
+                         Architecture = Convert.ToString(row["OSArchitecture"]) }).FirstOrDefault();
+        string systemDrive = Path.GetPathRoot(Environment.SystemDirectory);
+        var drives = Read("SELECT DeviceID,FreeSpace,Size FROM Win32_LogicalDisk WHERE DriveType=3",
+            row => new { Name = Convert.ToString(row["DeviceID"]), Free = row["FreeSpace"], Total = row["Size"] });
+        var disk = drives.FirstOrDefault(drive => string.Equals(drive.Name + @"\", systemDrive, StringComparison.OrdinalIgnoreCase));
+        int? ramUsage = (memory == null ? null : UsagePercent(memory.Free, memory.Total)) ?? usage[1];
+        int? diskUsage = (disk == null ? null : UsagePercent(disk.Free, disk.Total)) ?? usage[2];
+        string diskNotes = disk == null ? "" : FormatDiskCapacity(disk.Free, disk.Total);
+
+        var computers = Read("SELECT Manufacturer,Model FROM Win32_ComputerSystem",
+            row => new { Brand = Convert.ToString(row["Manufacturer"]).Trim(), Model = Convert.ToString(row["Model"]).Trim() });
+        var computer = computers.FirstOrDefault(item => IsDeviceSerial(item.Model) &&
+            !string.Equals(item.Model, "System Product Name", StringComparison.OrdinalIgnoreCase));
+        string model = computer == null ? Environment.MachineName : FormatMachineName(computer.Brand, computer.Model);
+        bool dell5510 = computer != null && computer.Brand.StartsWith("Dell", StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(computer.Model, "Latitude 5510", StringComparison.OrdinalIgnoreCase);
+
+        string windows = memory == null ? "Windows" : memory.Caption;
+        string windowsFacts = memory == null ? "" : string.Join(" · ", new[] { memory.Architecture,
+            string.IsNullOrEmpty(memory.Build) ? "" : "Build " + memory.Build }.Where(v => !string.IsNullOrEmpty(v)));
+
+        var modules = Read("SELECT Capacity,SMBIOSMemoryType,ConfiguredClockSpeed,FormFactor FROM Win32_PhysicalMemory",
+            row => new { Capacity = Convert.ToUInt64(row["Capacity"]), Type = Convert.ToInt32(row["SMBIOSMemoryType"]),
+                         Speed = Convert.ToUInt32(row["ConfiguredClockSpeed"]), FormFactor = Convert.ToInt32(row["FormFactor"]) });
+        double ramGiB = modules.Sum(m => (double)m.Capacity) / 1073741824;
+        if (ramGiB == 0 && memory != null) ramGiB = Convert.ToDouble(memory.Total) / 1048576;
+        var ramTypes = modules.Select(m => MemoryType(m.Type)).Where(t => t != "").Distinct().ToArray();
+        var ramSpeeds = modules.Select(m => m.Speed).Where(s => s != 0).Distinct().OrderBy(s => s).ToArray();
+        string ramSpec = ramGiB > 0 ? ramGiB.ToString("0.#") + " GiB" : "RAM";
+        if (ramTypes.Length > 0) ramSpec += " " + string.Join(" / ", ramTypes);
+
+        var memoryArrays = Read("SELECT MemoryDevices,MaxCapacity,MaxCapacityEx FROM Win32_PhysicalMemoryArray WHERE Use=3",
+            row => new { Slots = Convert.ToInt32(row["MemoryDevices"]), MaximumKiB = MemoryLimitKiB(row["MaxCapacity"], row["MaxCapacityEx"]) });
+        int totalSlots = memoryArrays.Sum(a => a.Slots);
+        double maxRam = memoryArrays.Sum(a => (double)a.MaximumKiB) / 1048576;
+        bool fixedRam = modules.Count > 0 && modules.Count == totalSlots &&
+            modules.All(m => m.FormFactor == 14 || m.FormFactor == 21 || m.FormFactor == 22);
+        bool lpddr = ramTypes.Any(t => t.StartsWith("LPDDR", StringComparison.OrdinalIgnoreCase));
+        string ramSlots = (fixedRam || (lpddr && modules.Count >= 4))
+            ? "RAM hàn onboard · Không có khe rời"
+            : (modules.Count == 0 ? "" : "Đã gắn " + modules.Count + " khe" + (totalSlots >= modules.Count ? " · Còn trống " + (totalSlots - modules.Count) + " khe" : ""));
+        double extraRam = Math.Max(0, maxRam - ramGiB);
+        string ramUpgrade = dell5510 ? "Có thể nâng cấp tối đa 32 GB DDR4 (Dell)" : (fixedRam || lpddr) ? "Không nâng cấp được"
+            : memoryArrays.Count > 0 && memoryArrays.All(a => a.MaximumKiB > 0) && maxRam >= ramGiB
+                ? (extraRam >= 1 ? "Nâng cấp tối đa " + maxRam.ToString("0.#") + " GB (+" + extraRam.ToString("0.#") + " GB)" : "Đã đạt tối đa " + maxRam.ToString("0.#") + " GB")
+                : "";
+
+        var diskModels = disk == null ? new List<string>() : ReadSystemDriveModels(disk.Name);
+        string diskSpec = disk == null ? "" : disk.Name + " · " + (Convert.ToDouble(disk.Total) / 1000000000).ToString("0.#") + " GB";
+        if (diskModels.Count > 0) diskSpec = string.Join(" / ", diskModels) + " · " + diskSpec;
+
+        var videoMemory = HardwareDetails.ReadVideoMemory();
+        var video = Read("SELECT Name,DriverVersion FROM Win32_VideoController", row =>
+        {
+            string name = Convert.ToString(row["Name"]).Trim().Replace("(R)", "").Replace("(TM)", "").Replace("  ", " ");
+            ulong bytes;
+            string vram = videoMemory.TryGetValue(Convert.ToString(row["Name"]).Trim(), out bytes)
+                ? (bytes / 1073741824d).ToString("0.##") + " GiB VRAM riêng" : "VRAM tích hợp / chia sẻ";
+            return name + "\r\n" + vram + " · Driver " + row["DriverVersion"];
+        });
+
+        string serial = Read("SELECT SerialNumber FROM Win32_BIOS", row => Convert.ToString(row["SerialNumber"]).Trim()).FirstOrDefault(IsDeviceSerial)
+            ?? Read("SELECT IdentifyingNumber FROM Win32_ComputerSystemProduct", row => Convert.ToString(row["IdentifyingNumber"]).Trim()).FirstOrDefault(IsDeviceSerial);
+        var battery = ReadBattery();
+        var screens = HardwareDetails.ReadScreens();
+        var primaryScreen = screens.FirstOrDefault(s => s.Name.EndsWith(" (chính)", StringComparison.Ordinal)) ?? screens.FirstOrDefault();
+        var storageHealth = HardwareTester.ReadStorageHealth();
+        var driverIssues = HardwareTester.CheckDriverIssues();
+        string activation = ReadWindowsActivation();
+
+        string cpuTitle = string.Join(" / ", processors.Select(c => c.Name)).Replace("(R)", "").Replace("(TM)", "").Replace("  ", " ").Trim();
+        string cpuSub = string.Join(" · ", processors.Select(c =>
+        {
+            string gen = CpuGenerationYear(c.Name);
+            return (gen != "" ? gen + " · " : "") + c.Cores + " nhân · " + c.Threads + " luồng";
+        }));
+        string ramSub = string.Join(" · ", new[] { ramSlots, ramUpgrade, ramSpeeds.Length > 0 ? string.Join("/", ramSpeeds) + " MT/s" : "" }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        string diskSub = string.Join(" · ", new[] { diskNotes, storageHealth.Summary }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        string scrTitle = primaryScreen == null ? "Chưa đọc được" : (primaryScreen.Resolution + " · " + primaryScreen.Refresh);
+        string scrSub = primaryScreen == null ? "" : primaryScreen.Description.Replace("\r\n", " · ");
+        string batTitle = battery.Health.HasValue ? ("Sức khỏe: " + battery.Health.Value + "%") : FirstLine(battery.Text);
+        string batSub = FirstLine(battery.Text);
+        string gpuTitle = video.Count > 0 ? FirstLine(video[0]) : "GPU";
+        string gpuSub = video.Count > 0 ? string.Join(" | ", video.Select(v => v.Replace("\r\n", " · "))) : "";
+
+        // Badges
+        var badges = new List<string>();
+        if (battery.Health.HasValue)
+        {
+            string bCls = battery.Health.Value >= 85 ? "ok" : (battery.Health.Value >= 70 ? "warn" : "bad");
+            badges.Add("{\"cls\":\"" + bCls + "\",\"text\":\"Pin: " + battery.Health.Value + "%\"}");
+        }
+        string sCls = storageHealth.Level == 1 ? "ok" : (storageHealth.Level == 2 ? "warn" : (storageHealth.Level == 3 ? "bad" : ""));
+        badges.Add("{\"cls\":\"" + sCls + "\",\"text\":\"" + LiquidShell.JsonEsc(storageHealth.Summary) + "\"}");
+        badges.Add("{\"cls\":\"" + (driverIssues.Count == 0 ? "ok" : "bad") + "\",\"text\":\"" + (driverIssues.Count == 0 ? "Driver: Sạch" : "Driver: " + driverIssues.Count + " lỗi") + "\"}");
+        bool winOk = !string.IsNullOrWhiteSpace(activation) && activation.IndexOf("Đã kích hoạt", StringComparison.OrdinalIgnoreCase) >= 0;
+        badges.Add("{\"cls\":\"" + (winOk ? "ok" : "warn") + "\",\"text\":\"" + LiquidShell.JsonEsc(windows + " · " + activation) + "\"}");
+        if (!string.IsNullOrWhiteSpace(serial))
+            badges.Add("{\"cls\":\"\",\"text\":\"Serial: " + LiquidShell.JsonEsc(serial) + "\"}");
+
+        // Details grid
+        var details = new List<string>();
+        Action<string, string> addDet = (k, v) =>
+            details.Add("{\"k\":\"" + LiquidShell.JsonEsc(k) + "\",\"v\":\"" + LiquidShell.JsonEsc(v) + "\"}");
+        addDet("CPU", cpuTitle + "\n" + cpuSub);
+        addDet("RAM", ramSpec + "\n" + ramSub);
+        addDet("Ổ cứng & Sức khỏe SMART", diskSpec + "\n" + diskNotes + "\n" + storageHealth.Details);
+        addDet("GPU (Đồ họa)", string.Join("\n\n", video));
+        addDet("Màn hình", string.Join("\n\n", screens.Select(s => s.Name + "\n" + s.Description)));
+        addDet("Pin & Nguồn", battery.Text);
+        addDet("Hệ điều hành & Serial", windows + "\n" + windowsFacts + "\n" + activation + (string.IsNullOrWhiteSpace(serial) ? "" : "\nSerial: " + serial));
+        addDet("Tình trạng Driver", driverIssues.Count == 0 ? "Không phát hiện lỗi driver (Device Manager sạch)." : string.Join("\n", driverIssues));
+
+        string salesPost = string.Join("\r\n", new[]
+        {
+            "💻 " + model,
+            "• CPU: " + cpuTitle + " (" + cpuSub + ")",
+            "• RAM: " + ramSpec + (ramSlots != "" ? " · " + ramSlots : ""),
+            "• Ổ cứng: " + diskSpec + " (" + storageHealth.Summary + ")",
+            "• Màn hình: " + scrTitle,
+            "• GPU: " + gpuTitle,
+            "• Pin: " + batTitle + " · " + batSub,
+            string.IsNullOrWhiteSpace(serial) ? "" : "• Serial: " + serial,
+            "———————————————",
+            "🏪 HOÀNG PHÁT 360 · Tổng đài: 1900.2018 · hoangphat360.vn",
+            "📍 CN1: 358–360 Trần Hưng Đạo, Q.5 (0707.62.1818)",
+            "📍 CN2: 114 Tôn Thất Tùng, Q.1 (0707.67.1818)",
+            "📍 CN3: 485A Nguyễn Thị Thập, Q.7 (0907.610.620)"
+        }.Where(x => !string.IsNullOrEmpty(x)));
+
+        string rawReport = string.Join("\r\n\r\n", new[]
+        {
+            model + (string.IsNullOrWhiteSpace(serial) ? "" : " · Serial: " + serial),
+            "CPU: " + cpuTitle + " (" + cpuSub + ")",
+            "RAM: " + ramSpec + " · " + ramSub,
+            "Ổ cứng: " + diskSpec + "\r\n" + storageHealth.Details,
+            "Màn hình: " + scrTitle + "\r\n" + scrSub,
+            "Pin: " + battery.Text,
+            "GPU: " + gpuSub,
+            "Hệ điều hành: " + windows + " · " + windowsFacts + " · " + activation
+        });
+
+        var sb = new System.Text.StringBuilder();
+        sb.Append("{");
+        sb.Append("\"model\":\"").Append(LiquidShell.JsonEsc(model)).Append("\",");
+        sb.Append("\"cpuPct\":").Append(cpuUsage.HasValue ? cpuUsage.Value.ToString() : "null").Append(",");
+        sb.Append("\"cpuTitle\":\"").Append(LiquidShell.JsonEsc(cpuTitle)).Append("\",");
+        sb.Append("\"cpuSub\":\"").Append(LiquidShell.JsonEsc(cpuSub)).Append("\",");
+        sb.Append("\"ramPct\":").Append(ramUsage.HasValue ? ramUsage.Value.ToString() : "null").Append(",");
+        sb.Append("\"ramTitle\":\"").Append(LiquidShell.JsonEsc(ramSpec)).Append("\",");
+        sb.Append("\"ramSub\":\"").Append(LiquidShell.JsonEsc(ramSub)).Append("\",");
+        sb.Append("\"diskPct\":").Append(diskUsage.HasValue ? diskUsage.Value.ToString() : "null").Append(",");
+        sb.Append("\"diskBadge\":\"").Append(LiquidShell.JsonEsc(storageHealth.Summary)).Append("\",");
+        sb.Append("\"diskTitle\":\"").Append(LiquidShell.JsonEsc(diskSpec)).Append("\",");
+        sb.Append("\"diskSub\":\"").Append(LiquidShell.JsonEsc(diskSub)).Append("\",");
+        sb.Append("\"scrBadge\":\"").Append(LiquidShell.JsonEsc(primaryScreen == null ? "" : primaryScreen.Refresh)).Append("\",");
+        sb.Append("\"scrTitle\":\"").Append(LiquidShell.JsonEsc(scrTitle)).Append("\",");
+        sb.Append("\"scrSub\":\"").Append(LiquidShell.JsonEsc(scrSub)).Append("\",");
+        sb.Append("\"batPct\":").Append(battery.Health.HasValue ? battery.Health.Value.ToString() : "null").Append(",");
+        sb.Append("\"batTitle\":\"").Append(LiquidShell.JsonEsc(batTitle)).Append("\",");
+        sb.Append("\"batSub\":\"").Append(LiquidShell.JsonEsc(batSub)).Append("\",");
+        sb.Append("\"gpuTitle\":\"").Append(LiquidShell.JsonEsc(gpuTitle)).Append("\",");
+        sb.Append("\"gpuSub\":\"").Append(LiquidShell.JsonEsc(gpuSub)).Append("\",");
+        sb.Append("\"stressActive\":").Append(apiStressActive ? "true" : "false").Append(",");
+        sb.Append("\"badges\":[").Append(string.Join(",", badges)).Append("],");
+        sb.Append("\"details\":[").Append(string.Join(",", details)).Append("],");
+        sb.Append("\"salesPost\":\"").Append(LiquidShell.JsonEsc(salesPost)).Append("\",");
+        sb.Append("\"rawReport\":\"").Append(LiquidShell.JsonEsc(rawReport)).Append("\"");
+        sb.Append("}");
+        return sb.ToString();
+    }
+
 }
