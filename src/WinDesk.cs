@@ -15,7 +15,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.0.2";
+    private const string AppVersion = "3.0.3";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -1227,24 +1227,37 @@ internal sealed class WinDesk : Form
     private async Task UpdateApp()
     {
         update.Enabled = false;
-        status.Text = "Đang kiểm tra bản mới...";
+        update.Text = "Đang kiểm tra…";
+        status.Text = "Đang kiểm tra bản mới…";
         try
         {
             string result = await Task.Run(() => DownloadUpdate());
             if (result == null)
             {
-                status.Text = "Bạn đang dùng bản mới nhất.";
+                status.Text = "Bạn đang dùng bản mới nhất (" + AppVersion + ").";
+                MessageBox.Show(this, "Bạn đang dùng bản mới nhất (v" + AppVersion + ").", "Cập nhật ứng dụng",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
+            status.Text = "Đã tải bản mới, đang khởi động lại…";
             Process.Start(result);
             Close();
         }
         catch (Exception ex)
         {
             status.Text = "Không cập nhật được ứng dụng. " + ex.Message;
+            MessageBox.Show(this, "Không cập nhật được ứng dụng:\r\n" + ex.Message, "Lỗi cập nhật",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
-        finally { if (!IsDisposed) update.Enabled = true; }
+        finally
+        {
+            if (!IsDisposed)
+            {
+                update.Text = "Cập nhật app";
+                update.Enabled = true;
+            }
+        }
     }
 
     private static string DownloadUpdate()
@@ -1252,7 +1265,8 @@ internal sealed class WinDesk : Form
         ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         using (var web = new ReleaseClient())
         {
-            string hash = web.DownloadString(Origin + "/WinDesk.sha256").Trim().ToLowerInvariant();
+            string bust = "?t=" + DateTime.UtcNow.Ticks;
+            string hash = web.DownloadString(Origin + "/WinDesk.sha256" + bust).Trim().ToLowerInvariant();
             if (!Regex.IsMatch(hash, "\\A[0-9a-f]{64}\\z")) throw new InvalidDataException("Checksum không hợp lệ.");
             if (FileHash(Application.ExecutablePath) == hash) return null;
 
@@ -1264,7 +1278,7 @@ internal sealed class WinDesk : Form
             string temporary = Path.Combine(folder, Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
-                web.DownloadFile(Origin + "/WinDesk.exe", temporary);
+                web.DownloadFile(Origin + "/WinDesk.exe" + bust, temporary);
                 if (FileHash(temporary) != hash) throw new InvalidDataException("File tải về chưa khớp checksum. Hãy thử lại.");
                 if (File.Exists(target)) File.Replace(temporary, target, null);
                 else File.Move(temporary, target);
@@ -1288,6 +1302,7 @@ internal sealed class WinDesk : Form
             var request = (HttpWebRequest)base.GetWebRequest(address);
             request.Timeout = 15000;
             request.ReadWriteTimeout = 15000;
+            request.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
             return request;
         }
     }
