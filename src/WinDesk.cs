@@ -15,7 +15,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.0.1";
+    private const string AppVersion = "3.0.2";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -185,10 +185,8 @@ internal sealed class WinDesk : Form
         }
         selectTab(0);
 
-        foreach (Control panel in new Control[] { header, heading, actions })
+        foreach (Control panel in new Control[] { overview, content, testPage, toolsPage, header, heading, actions, overviewCards, cards, screenCards })
             panel.BackColor = Color.Transparent;
-        foreach (Control panel in new Control[] { overview, content, testPage, toolsPage, overviewCards, cards, screenCards })
-            panel.BackColor = CanvasColor;
         workspace.Controls.Add(toolsPage);
         workspace.Controls.Add(testPage);
         workspace.Controls.Add(content);
@@ -445,6 +443,7 @@ internal sealed class WinDesk : Form
     private sealed class DashboardBackdrop : Panel
     {
         private Bitmap backdrop;
+        private Bitmap scaledBackdrop;
 
         public DashboardBackdrop()
         {
@@ -456,12 +455,20 @@ internal sealed class WinDesk : Form
         {
             if (Width <= 0 || Height <= 0) return;
             if (backdrop == null) backdrop = RenderBackdrop();
-            Rectangle visible = Rectangle.Intersect(ClientRectangle, e.ClipRectangle);
-            if (visible.IsEmpty) return;
-            float scaleX = (float)backdrop.Width / Width;
-            float scaleY = (float)backdrop.Height / Height;
-            e.Graphics.DrawImage(backdrop, visible, visible.X * scaleX, visible.Y * scaleY,
-                visible.Width * scaleX, visible.Height * scaleY, GraphicsUnit.Pixel);
+            if (scaledBackdrop == null || scaledBackdrop.Width != Width || scaledBackdrop.Height != Height)
+            {
+                if (scaledBackdrop != null) scaledBackdrop.Dispose();
+                scaledBackdrop = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                using (var g = Graphics.FromImage(scaledBackdrop))
+                {
+                    g.InterpolationMode = InterpolationMode.Bilinear;
+                    g.DrawImage(backdrop, 0, 0, Width, Height);
+                }
+            }
+            var oldMode = e.Graphics.CompositingMode;
+            e.Graphics.CompositingMode = CompositingMode.SourceCopy;
+            e.Graphics.DrawImageUnscaled(scaledBackdrop, 0, 0);
+            e.Graphics.CompositingMode = oldMode;
         }
 
         private static Bitmap RenderBackdrop()
@@ -486,10 +493,10 @@ internal sealed class WinDesk : Form
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && backdrop != null)
+            if (disposing)
             {
-                backdrop.Dispose();
-                backdrop = null;
+                if (scaledBackdrop != null) { scaledBackdrop.Dispose(); scaledBackdrop = null; }
+                if (backdrop != null) { backdrop.Dispose(); backdrop = null; }
             }
             base.Dispose(disposing);
         }
