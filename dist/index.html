@@ -1,3 +1,644 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tổng quan hệ thống · HoangPhat360.Vn</title><style>
-*{box-sizing:border-box}body{margin:0;background:#0f111a;color:#f5f6fc;font:16px/1.6 system-ui,-apple-system,sans-serif}main{width:min(680px,calc(100% - 32px));margin:10vh auto;background:#1c1f2c;padding:clamp(24px,6vw,48px);border:1px solid #2e334a;border-top:5px solid #5940c2;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.35)}h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15;margin:0 0 8px}p.sub{color:#bac1d6;margin:0 0 24px}a.btn{display:inline-block;padding:12px 22px;border-radius:10px;background:#5940c2;color:#fff;font-weight:700;text-decoration:none}a.btn:hover{background:#6d54d8}pre{overflow:auto;background:#0f111a;border:1px solid #2e334a;padding:14px 16px;border-radius:10px;color:#9ef0c2;font-size:15px}a.link{color:#a99bff;text-decoration:none}a.link:hover{text-decoration:underline}
-</style><main><h1>Tổng quan hệ thống</h1><p class="sub">HoangPhat360.Vn · Công cụ kiểm tra &amp; test máy Windows</p><a class="btn" href="./WinDesk.zip" download>Tải ứng dụng Windows (.zip)</a><p style="margin-top:24px">Hoặc dán lệnh này vào <strong>PowerShell</strong> để tự tải bản mới nhất và mở ngay (không cần giải nén):</p><pre><code>irm https://laptop.hoangphat360.vn/go.ps1 | iex</code></pre><p><a class="link" href="./Start-WinDesk.ps1">Xem mã nguồn launcher</a></p></main></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test Máy Online · HoangPhat360.Vn</title>
+<style>
+:root{
+  --bg:#0b0f1a;--surface:#151b2b;--surface2:#1e263b;--border:#2b3552;
+  --text:#f3f6fc;--muted:#9aa6c4;--accent:#6c52e6;--accent2:#14b8d4;
+  --green:#189e5a;--red:#d93b48;--amber:#d98a18;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;color:var(--text);
+  font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:
+    radial-gradient(900px 520px at 10% -10%, rgba(108,82,230,.28), transparent 60%),
+    radial-gradient(850px 500px at 92% 105%, rgba(20,184,212,.26), transparent 60%),
+    var(--bg);
+}
+.wrap{max-width:1120px;margin:0 auto;padding:22px 18px 48px}
+.topbar{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;
+  padding:20px 24px;border-radius:16px;background:rgba(21,27,43,.88);
+  border:1px solid var(--border);backdrop-filter:blur(10px);
+}
+.brand-kicker{font-size:12px;font-weight:700;letter-spacing:.9px;color:#a89bff;text-transform:uppercase}
+h1{margin:4px 0 4px;font-size:clamp(1.35rem,3vw,1.9rem);line-height:1.2}
+.sub{margin:0;color:var(--muted);font-size:14px}
+.win-box{
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px;
+  background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;
+}
+.cmd{
+  font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:#8ef2be;
+  background:transparent;border:0;padding:4px 6px;user-select:all;
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 15px;border-radius:10px;border:1px solid transparent;
+  background:var(--surface2);color:#fff;font-weight:600;font-size:14px;
+  cursor:pointer;text-decoration:none;transition:.15s;
+}
+.btn:hover{filter:brightness(1.14)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#4e39b8)}
+.btn.cyan{background:linear-gradient(135deg,#0f99b8,#0b7699)}
+.btn.green{background:var(--green)}
+.btn.red{background:var(--red)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:8px}
+.tabs{
+  display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px;
+}
+.tab{
+  padding:10px 16px;border-radius:10px;border:1px solid var(--border);
+  background:rgba(21,27,43,.8);color:var(--muted);font-weight:600;font-size:14px;
+  cursor:pointer;transition:.15s;
+}
+.tab:hover{color:#fff;border-color:#44527a}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 20px rgba(108,82,230,.35)}
+.panel{
+  display:none;background:rgba(21,27,43,.9);border:1px solid var(--border);
+  border-radius:16px;padding:22px;
+}
+.panel.active{display:block}
+.panel h2{margin:0 0 6px;font-size:1.15rem}
+.panel p.desc{margin:0 0 16px;color:var(--muted);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+.stat{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.stat .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+.stat .v{font-size:17px;font-weight:700;margin-top:4px}
+
+/* Keyboard */
+.kb-wrap{overflow-x:auto;padding-bottom:6px;margin-top:12px}
+.kb{display:flex;flex-direction:column;gap:6px;min-width:760px}
+.kb-row{display:flex;gap:6px}
+.key{
+  height:44px;min-width:44px;padding:0 6px;border-radius:8px;
+  background:var(--surface2);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:600;color:#dce3f5;user-select:none;transition:.08s;
+}
+.key.active{background:var(--accent);border-color:#9e8bff;color:#fff;transform:scale(.96)}
+.key.tested{background:rgba(24,158,90,.85);border-color:#34d399;color:#fff}
+
+/* Audio / Mic / Cam */
+.meter-box{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px;margin-top:14px}
+canvas.wave{width:100%;height:110px;display:block;border-radius:8px;background:#090d16}
+video.cam{
+  width:100%;max-width:680px;aspect-ratio:16/9;background:#090d16;
+  border:1px solid var(--border);border-radius:12px;margin-top:14px;display:block;object-fit:cover;
+}
+video.cam.mirror{transform:scaleX(-1)}
+
+/* Mouse */
+.mouse-pad{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:14px;
+}
+.m-btn{
+  padding:18px 12px;border-radius:12px;text-align:center;font-weight:700;
+  background:var(--surface2);border:1px solid var(--border);color:var(--muted);transition:.12s;
+}
+.m-btn.hit{background:var(--green);border-color:#34d399;color:#fff}
+
+/* Checklist Footer */
+.checklist-card{
+  margin-top:18px;padding:18px 20px;border-radius:16px;
+  background:rgba(21,27,43,.88);border:1px solid var(--border);
+}
+.checklist-card h3{margin:0 0 10px;font-size:14px;color:#a89bff;text-transform:uppercase;letter-spacing:.5px}
+.pill{
+  padding:8px 14px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface2);color:#fff;font-size:13px;font-weight:600;cursor:pointer;
+}
+.pill.pass{background:var(--green);border-color:#34d399}
+.pill.fail{background:var(--red);border-color:#f87171}
+
+/* Fullscreen Overlays */
+.overlay{
+  position:fixed;inset:0;z-index:9999;display:none;cursor:pointer;user-select:none;
+}
+.overlay.open{display:block}
+.overlay-hud{
+  position:fixed;top:20px;left:20px;background:rgba(11,15,26,.78);color:#fff;
+  padding:12px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.15);
+  font-size:14px;pointer-events:none;
+}
+.touch-grid{
+  display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(10,1fr);
+  width:100vw;height:100vh;background:#0b0f1a;touch-action:none;
+}
+.t-cell{border:1px solid #222b45}
+.t-cell.on{background:#189e5a}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div>
+      <div class="brand-kicker">HoangPhat360.Vn · Laptop &amp; MacBook</div>
+      <h1>Trung tâm Test Máy Online</h1>
+      <p class="sub">Test nhanh ngay trên trình duyệt (Windows &amp; MacBook) · Hoặc chạy app WinDesk để soi Pin, SSD &amp; Driver.</p>
+    </div>
+    <div class="win-box">
+      <a class="btn primary sm" href="./WinDesk.zip" download>Tải WinDesk (.zip)</a>
+      <code class="cmd" id="psCmd">irm https://laptop.hoangphat360.vn/go.ps1 | iex</code>
+      <button class="btn sm" id="copyPsBtn" type="button">Copy lệnh</button>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabBar">
+    <button class="tab active" data-tab="screen">1. Màn hình</button>
+    <button class="tab" data-tab="keyboard">2. Bàn phím</button>
+    <button class="tab" data-tab="speaker">3. Loa</button>
+    <button class="tab" data-tab="mic">4. Micro</button>
+    <button class="tab" data-tab="webcam">5. Webcam</button>
+    <button class="tab" data-tab="mouse">6. Chuột &amp; Cảm ứng</button>
+  </nav>
+
+  <!-- 1. SCREEN -->
+  <section class="panel active" id="tab-screen">
+    <h2>Test Màn hình (Điểm chết · Hở sáng · Ám màu)</h2>
+    <p class="desc">Bấm nút bên dưới để phủ toàn màn hình 7 chế độ màu. Click chuột hoặc bấm Space để chuyển màu, phím H ẩn chữ, Esc thoát.</p>
+    <div class="stat-grid">
+      <div class="stat"><div class="k">Độ phân giải</div><div class="v" id="scrRes">—</div></div>
+      <div class="stat"><div class="k">Tỷ lệ hiển thị (DPI)</div><div class="v" id="scrDpr">—</div></div>
+      <div class="stat"><div class="k">Tần số quét ước tính</div><div class="v" id="scrHz">Đang đo…</div></div>
+      <div class="stat"><div class="k">Độ sâu màu</div><div class="v" id="scrDepth">—</div></div>
+    </div>
+    <div class="row">
+      <button class="btn primary" id="startScreenBtn" type="button">Bắt đầu Test Màn hình (Full 7 màu)</button>
+      <button class="btn" data-color="0" type="button">Đỏ</button>
+      <button class="btn" data-color="1" type="button">Xanh lá</button>
+      <button class="btn" data-color="2" type="button">Xanh dương</button>
+      <button class="btn" data-color="3" type="button">Trắng</button>
+      <button class="btn" data-color="4" type="button">Đen</button>
+      <button class="btn" data-color="5" type="button">Xám 50%</button>
+    </div>
+  </section>
+
+  <!-- 2. KEYBOARD -->
+  <section class="panel" id="tab-keyboard">
+    <h2>Test Bàn phím (Windows &amp; MacBook)</h2>
+    <p class="desc">Bấm từng phím trên máy — phím nhận tín hiệu sẽ sáng xanh (hoạt động tốt ngay cả khi đang bật bộ gõ tiếng Việt).</p>
+    <div class="row">
+      <button class="btn primary sm" id="kbWinBtn" type="button">Layout Windows</button>
+      <button class="btn sm" id="kbMacBtn" type="button">Layout MacBook</button>
+      <button class="btn sm" id="kbResetBtn" type="button">Đặt lại</button>
+      <span id="kbInfo" style="color:var(--muted);font-size:13px;margin-left:6px">Đã test: 0 phím</span>
+    </div>
+    <div class="kb-wrap"><div class="kb" id="kbBoard"></div></div>
+  </section>
+
+  <!-- 3. SPEAKER -->
+  <section class="panel" id="tab-speaker">
+    <h2>Test Loa (Trái · Phải · Stereo · Kiểm tra rè loa)</h2>
+    <p class="desc">Phát âm thanh trực tiếp qua Web Audio API để kiểm tra lệch kênh hoặc rè màng loa.</p>
+    <div class="row">
+      <button class="btn primary" id="spkLeft" type="button">Phát Loa Trái (L)</button>
+      <button class="btn primary" id="spkRight" type="button">Phát Loa Phải (R)</button>
+      <button class="btn cyan" id="spkBoth" type="button">Phát Cả 2 Loa (L + R)</button>
+      <button class="btn" id="spkSweep" type="button">Test Quét tần số (Rè loa)</button>
+    </div>
+    <p id="spkStatus" style="margin-top:14px;color:var(--muted);font-size:14px">Sẵn sàng phát thử âm thanh.</p>
+  </section>
+
+  <!-- 4. MIC -->
+  <section class="panel" id="tab-mic">
+    <h2>Test Micro (Sóng âm trực tiếp &amp; Ghi âm nghe lại)</h2>
+    <p class="desc">Cho phép trình duyệt truy cập Micro, nói thử để xem sóng âm nhảy và bấm ghi âm 5 giây để nghe lại chất lượng thu thực tế.</p>
+    <div class="row">
+      <button class="btn primary" id="micStartBtn" type="button">Bật Test Micro</button>
+      <button class="btn cyan" id="micRecBtn" type="button" disabled>Ghi âm thử 5 giây</button>
+      <button class="btn red" id="micStopBtn" type="button" disabled>Tắt Micro</button>
+      <span id="micStatus" style="color:var(--muted);font-size:13px">Chưa bật micro.</span>
+    </div>
+    <div class="meter-box">
+      <canvas class="wave" id="micCanvas" width="800" height="110"></canvas>
+      <audio id="micAudio" controls style="width:100%;margin-top:12px;display:none"></audio>
+    </div>
+  </section>
+
+  <!-- 5. WEBCAM -->
+  <section class="panel" id="tab-webcam">
+    <h2>Test Webcam trực tiếp</h2>
+    <p class="desc">Kiểm tra độ nét camera, ánh sáng và độ phân giải thực tế ngay trên trình duyệt.</p>
+    <div class="row">
+      <button class="btn primary" id="camStartBtn" type="button">Bật Webcam</button>
+      <button class="btn" id="camMirrorBtn" type="button">Lật gương</button>
+      <button class="btn red" id="camStopBtn" type="button" disabled>Tắt Webcam</button>
+      <span id="camInfo" style="color:var(--muted);font-size:13px">Chưa bật camera.</span>
+    </div>
+    <video class="cam mirror" id="camVideo" autoplay playsinline muted></video>
+  </section>
+
+  <!-- 6. MOUSE & TOUCH -->
+  <section class="panel" id="tab-mouse">
+    <h2>Test Chuột, Touchpad &amp; Màn hình cảm ứng</h2>
+    <p class="desc">Bấm thử các nút chuột (Trái / Phải / Giữa) và cuộn con lăn ngay trong khung này, hoặc mở lưới cảm ứng toàn màn hình.</p>
+    <div class="row">
+      <button class="btn primary" id="touchOpenBtn" type="button">Mở Test Cảm ứng / Touchpad toàn màn hình</button>
+      <button class="btn sm" id="mouseResetBtn" type="button">Đặt lại</button>
+    </div>
+    <div class="mouse-pad" id="mousePad">
+      <div class="m-btn" id="mLeft">Chuột Trái (0)</div>
+      <div class="m-btn" id="mMiddle">Chuột Giữa (0)</div>
+      <div class="m-btn" id="mRight">Chuột Phải (0)</div>
+      <div class="m-btn" id="mUp">Cuộn Lên (0)</div>
+      <div class="m-btn" id="mDown">Cuộn Xuống (0)</div>
+    </div>
+  </section>
+
+  <!-- QUICK CHECKLIST -->
+  <section class="checklist-card">
+    <h3>Checklist ghi nhớ nhanh (bấm từng mục để đổi Đạt / Lỗi)</h3>
+    <div class="row" id="checkRow"></div>
+  </section>
+</div>
+
+<!-- FULLSCREEN SCREEN OVERLAY -->
+<div class="overlay" id="screenOverlay">
+  <div class="overlay-hud" id="screenHud"></div>
+</div>
+
+<!-- FULLSCREEN TOUCH OVERLAY -->
+<div class="overlay" id="touchOverlay">
+  <div class="overlay-hud" id="touchHud">Giữ chuột hoặc vuốt màn hình để tô xanh từng ô · Phím R: xóa · Esc: thoát</div>
+  <div class="touch-grid" id="touchGrid"></div>
+</div>
+
+<script>
+// Copy PowerShell command
+document.getElementById('copyPsBtn').onclick = async function() {
+  const txt = document.getElementById('psCmd').textContent;
+  try {
+    await navigator.clipboard.writeText(txt);
+    this.textContent = 'Đã copy!';
+    setTimeout(() => this.textContent = 'Copy lệnh', 1800);
+  } catch (e) { alert('Copy thủ công: ' + txt); }
+};
+
+// Tabs
+document.querySelectorAll('#tabBar .tab').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('#tabBar .tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  };
+});
+
+// 1. Screen Info & Hz measurement
+document.getElementById('scrRes').textContent = screen.width + ' × ' + screen.height + ' px';
+document.getElementById('scrDpr').textContent = (window.devicePixelRatio || 1).toFixed(2) + 'x';
+document.getElementById('scrDepth').textContent = (screen.colorDepth || 24) + '-bit';
+(function measureHz() {
+  let frames = 0, start = performance.now();
+  function tick(now) {
+    frames++;
+    if (now - start >= 1000) {
+      const hz = Math.round(frames * 1000 / (now - start));
+      document.getElementById('scrHz').textContent = '~' + hz + ' Hz';
+      return;
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+
+const screenModes = [
+  { bg: '#ff0000', name: '1/7 · ĐỎ (Soi điểm chết / đốm tối)' },
+  { bg: '#00ff00', name: '2/7 · XANH LÁ (Soi điểm chết / ám màu)' },
+  { bg: '#0000ff', name: '3/7 · XANH DƯƠNG (Soi điểm chết)' },
+  { bg: '#ffffff', name: '4/7 · TRẮNG (Soi ám vàng / đốm sáng / bụi)' },
+  { bg: '#000000', name: '5/7 · ĐEN (Soi hở sáng viền / điểm sáng)' },
+  { bg: '#808080', name: '6/7 · XÁM 50% (Soi lưu ảnh / bóng mờ)' },
+  { bg: 'linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,white,black)', name: '7/7 · DẢI MÀU (Soi chuyển sắc)' }
+];
+let scrIdx = 0, scrHudVisible = true;
+const scrOverlay = document.getElementById('screenOverlay');
+const scrHud = document.getElementById('screenHud');
+function renderScreenMode() {
+  const m = screenModes[scrIdx];
+  scrOverlay.style.background = m.bg;
+  scrHud.style.display = scrHudVisible ? 'block' : 'none';
+  scrHud.innerHTML = '<strong>' + m.name + '</strong><br><span style="opacity:.8">Click / Space: màu tiếp · H: ẩn chữ · Esc: thoát</span>';
+}
+function openScreenTest(startIndex) {
+  scrIdx = startIndex || 0;
+  scrHudVisible = true;
+  renderScreenMode();
+  scrOverlay.classList.add('open');
+  if (scrOverlay.requestFullscreen) scrOverlay.requestFullscreen().catch(() => {});
+}
+function closeScreenTest() {
+  scrOverlay.classList.remove('open');
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+document.getElementById('startScreenBtn').onclick = () => openScreenTest(0);
+document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => openScreenTest(parseInt(b.dataset.color, 10)));
+scrOverlay.onclick = () => { if (scrIdx + 1 >= screenModes.length) closeScreenTest(); else { scrIdx++; renderScreenMode(); } };
+
+// 2. Keyboard Tester (Windows & MacBook layouts)
+let kbLayout = 'win';
+const testedKeys = new Set();
+const kbEls = new Map();
+function buildKeyboard() {
+  const isMac = kbLayout === 'mac';
+  const rows = [
+    [['Escape','Esc',1.1],['F1','F1',1],['F2','F2',1],['F3','F3',1],['F4','F4',1],['F5','F5',1],['F6','F6',1],['F7','F7',1],['F8','F8',1],['F9','F9',1],['F10','F10',1],['F11','F11',1],['F12','F12',1],['Delete','Del',1.2]],
+    [['Backquote','`',1],['Digit1','1',1],['Digit2','2',1],['Digit3','3',1],['Digit4','4',1],['Digit5','5',1],['Digit6','6',1],['Digit7','7',1],['Digit8','8',1],['Digit9','9',1],['Digit0','0',1],['Minus','-',1],['Equal','=',1],['Backspace',isMac?'Delete':'Backspace',2]],
+    [['Tab','Tab',1.5],['KeyQ','Q',1],['KeyW','W',1],['KeyE','E',1],['KeyR','R',1],['KeyT','T',1],['KeyY','Y',1],['KeyU','U',1],['KeyI','I',1],['KeyO','O',1],['KeyP','P',1],['BracketLeft','[',1],['BracketRight',']',1],['Backslash','\\',1.5]],
+    [['CapsLock','Caps',1.8],['KeyA','A',1],['KeyS','S',1],['KeyD','D',1],['KeyF','F',1],['KeyG','G',1],['KeyH','H',1],['KeyJ','J',1],['KeyK','K',1],['KeyL','L',1],['Semicolon',';',1],['Quote',"'",1],['Enter',isMac?'Return':'Enter',2.2]],
+    [['ShiftLeft','Shift',2.3],['KeyZ','Z',1],['KeyX','X',1],['KeyC','C',1],['KeyV','V',1],['KeyB','B',1],['KeyN','N',1],['KeyM','M',1],['Comma',',',1],['Period','.',1],['Slash','/',1],['ShiftRight','Shift',1.7],['ArrowUp','↑',1]],
+    isMac
+      ? [['ControlLeft','Control',1.3],['AltLeft','Option',1.3],['MetaLeft','⌘ Cmd',1.5],['Space','Space',5.4],['MetaRight','⌘ Cmd',1.5],['AltRight','Option',1.3],['ArrowLeft','←',1],['ArrowDown','↓',1],['ArrowRight','→',1]]
+      : [['ControlLeft','Ctrl',1.4],['MetaLeft','Win',1.2],['AltLeft','Alt',1.2],['Space','Space',5.6],['AltRight','Alt',1.2],['ControlRight','Ctrl',1.4],['ArrowLeft','←',1],['ArrowDown','↓',1],['ArrowRight','→',1]]
+  ];
+  const board = document.getElementById('kbBoard');
+  board.innerHTML = '';
+  kbEls.clear();
+  rows.forEach(r => {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'kb-row';
+    r.forEach(([code, label, flex]) => {
+      const k = document.createElement('div');
+      k.className = 'key' + (testedKeys.has(code) ? ' tested' : '');
+      k.style.flex = flex;
+      k.textContent = label;
+      rowEl.appendChild(k);
+      kbEls.set(code, k);
+    });
+    board.appendChild(rowEl);
+  });
+}
+buildKeyboard();
+document.getElementById('kbWinBtn').onclick = () => {
+  kbLayout = 'win';
+  document.getElementById('kbWinBtn').classList.add('primary');
+  document.getElementById('kbMacBtn').classList.remove('primary');
+  buildKeyboard();
+};
+document.getElementById('kbMacBtn').onclick = () => {
+  kbLayout = 'mac';
+  document.getElementById('kbMacBtn').classList.add('primary');
+  document.getElementById('kbWinBtn').classList.remove('primary');
+  buildKeyboard();
+};
+document.getElementById('kbResetBtn').onclick = () => {
+  testedKeys.clear();
+  kbEls.forEach(el => el.classList.remove('active', 'tested'));
+  document.getElementById('kbInfo').textContent = 'Đã test: 0 phím';
+};
+
+window.addEventListener('keydown', e => {
+  if (scrOverlay.classList.contains('open')) {
+    e.preventDefault();
+    if (e.key === 'Escape') closeScreenTest();
+    else if (e.key === 'h' || e.key === 'H') { scrHudVisible = !scrHudVisible; renderScreenMode(); }
+    else if (e.key === 'ArrowLeft' && scrIdx > 0) { scrIdx--; renderScreenMode(); }
+    else { if (scrIdx + 1 >= screenModes.length) closeScreenTest(); else { scrIdx++; renderScreenMode(); } }
+    return;
+  }
+  if (touchOverlay.classList.contains('open')) {
+    if (e.key === 'Escape') closeTouchTest();
+    if (e.key === 'r' || e.key === 'R') resetTouchGrid();
+    return;
+  }
+  if (document.getElementById('tab-keyboard').classList.contains('active')) {
+    e.preventDefault();
+    testedKeys.add(e.code);
+    const el = kbEls.get(e.code);
+    if (el) { el.classList.add('active', 'tested'); }
+    document.getElementById('kbInfo').textContent = 'Phím vừa bấm: ' + e.code + ' · Đã test: ' + testedKeys.size + ' phím';
+  }
+});
+window.addEventListener('keyup', e => {
+  const el = kbEls.get(e.code);
+  if (el) el.classList.remove('active');
+});
+
+// 3. Speaker Test (Web Audio API)
+let audioCtx = null;
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+function playChime(panVal, label) {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(523.25, now);
+  osc.frequency.setValueAtTime(659.25, now + 0.45);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(0.35, now + 0.04);
+  gain.gain.setValueAtTime(0.35, now + 0.9);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+
+  if (ctx.createStereoPanner) {
+    const panner = ctx.createStereoPanner();
+    panner.pan.setValueAtTime(panVal, now);
+    osc.connect(gain).connect(panner).connect(ctx.destination);
+  } else {
+    osc.connect(gain).connect(ctx.destination);
+  }
+  osc.start(now);
+  osc.stop(now + 1.2);
+  document.getElementById('spkStatus').textContent = 'Đang phát: ' + label;
+}
+document.getElementById('spkLeft').onclick = () => playChime(-1, 'Loa Trái (Left)');
+document.getElementById('spkRight').onclick = () => playChime(1, 'Loa Phải (Right)');
+document.getElementById('spkBoth').onclick = () => playChime(0, 'Cả 2 loa (Stereo)');
+document.getElementById('spkSweep').onclick = () => {
+  const ctx = getAudioCtx();
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(140, now);
+  osc.frequency.exponentialRampToValueAtTime(2200, now + 2.4);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.linearRampToValueAtTime(0.32, now + 0.1);
+  gain.gain.linearRampToValueAtTime(0.001, now + 2.5);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 2.55);
+  document.getElementById('spkStatus').textContent = 'Đang quét tần số 140Hz → 2200Hz (lắng nghe xem màng loa có bị rè không)…';
+};
+
+// 4. Mic Test (Live Waveform + 5s Record & Playback)
+let micStream = null, micAnim = 0, micCtx = null;
+const micCanvas = document.getElementById('micCanvas');
+const mctx = micCanvas.getContext('2d');
+document.getElementById('micStartBtn').onclick = async () => {
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    micCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = micCtx.createMediaStreamSource(micStream);
+    const analyser = micCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const data = new Uint8Array(analyser.frequencyBinCount);
+    document.getElementById('micStatus').textContent = 'Micro đang hoạt động — hãy nói thử!';
+    document.getElementById('micRecBtn').disabled = false;
+    document.getElementById('micStopBtn').disabled = false;
+
+    function draw() {
+      micAnim = requestAnimationFrame(draw);
+      analyser.getByteFrequencyData(data);
+      mctx.fillStyle = '#090d16';
+      mctx.fillRect(0, 0, micCanvas.width, micCanvas.height);
+      const barW = micCanvas.width / data.length;
+      for (let i = 0; i < data.length; i++) {
+        const h = (data[i] / 255) * micCanvas.height;
+        mctx.fillStyle = i % 2 === 0 ? '#6c52e6' : '#14b8d4';
+        mctx.fillRect(i * barW, micCanvas.height - h, barW - 2, h);
+      }
+    }
+    draw();
+  } catch (e) {
+    document.getElementById('micStatus').textContent = 'Không mở được micro: ' + e.message;
+  }
+};
+document.getElementById('micRecBtn').onclick = () => {
+  if (!micStream || typeof MediaRecorder === 'undefined') {
+    document.getElementById('micStatus').textContent = 'Trình duyệt không hỗ trợ ghi âm.';
+    return;
+  }
+  const chunks = [];
+  const rec = new MediaRecorder(micStream);
+  rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+  rec.onstop = () => {
+    const blob = new Blob(chunks, { type: rec.mimeType || 'audio/webm' });
+    const audio = document.getElementById('micAudio');
+    audio.src = URL.createObjectURL(blob);
+    audio.style.display = 'block';
+    audio.play().catch(() => {});
+    document.getElementById('micStatus').textContent = 'Đã ghi xong — đang phát lại bản thu 5 giây!';
+  };
+  rec.start();
+  document.getElementById('micStatus').textContent = 'Đang ghi âm 5 giây… hãy nói thử vào micro!';
+  setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 5000);
+};
+document.getElementById('micStopBtn').onclick = () => {
+  cancelAnimationFrame(micAnim);
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  if (micCtx) { micCtx.close().catch(() => {}); micCtx = null; }
+  mctx.clearRect(0, 0, micCanvas.width, micCanvas.height);
+  document.getElementById('micRecBtn').disabled = true;
+  document.getElementById('micStopBtn').disabled = true;
+  document.getElementById('micStatus').textContent = 'Đã tắt micro.';
+};
+
+// 5. Webcam Test
+let camStream = null;
+const camVideo = document.getElementById('camVideo');
+document.getElementById('camStartBtn').onclick = async () => {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    camVideo.srcObject = camStream;
+    const track = camStream.getVideoTracks()[0];
+    const s = track.getSettings ? track.getSettings() : {};
+    document.getElementById('camInfo').textContent = (track.label || 'Webcam') + (s.width ? ' · ' + s.width + '×' + s.height : '');
+    document.getElementById('camStopBtn').disabled = false;
+  } catch (e) {
+    document.getElementById('camInfo').textContent = 'Không mở được webcam: ' + e.message;
+  }
+};
+document.getElementById('camMirrorBtn').onclick = () => camVideo.classList.toggle('mirror');
+document.getElementById('camStopBtn').onclick = () => {
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  camVideo.srcObject = null;
+  document.getElementById('camStopBtn').disabled = true;
+  document.getElementById('camInfo').textContent = 'Đã tắt camera.';
+};
+
+// 6. Mouse & Touch Test
+const mCounts = { left: 0, mid: 0, right: 0, up: 0, down: 0 };
+const mousePad = document.getElementById('mousePad');
+function updateMouseUI() {
+  document.getElementById('mLeft').textContent = 'Chuột Trái (' + mCounts.left + ')';
+  document.getElementById('mMiddle').textContent = 'Chuột Giữa (' + mCounts.mid + ')';
+  document.getElementById('mRight').textContent = 'Chuột Phải (' + mCounts.right + ')';
+  document.getElementById('mUp').textContent = 'Cuộn Lên (' + mCounts.up + ')';
+  document.getElementById('mDown').textContent = 'Cuộn Xuống (' + mCounts.down + ')';
+}
+mousePad.addEventListener('contextmenu', e => e.preventDefault());
+mousePad.addEventListener('mousedown', e => {
+  e.preventDefault();
+  if (e.button === 0) { mCounts.left++; document.getElementById('mLeft').classList.add('hit'); }
+  if (e.button === 1) { mCounts.mid++; document.getElementById('mMiddle').classList.add('hit'); }
+  if (e.button === 2) { mCounts.right++; document.getElementById('mRight').classList.add('hit'); }
+  updateMouseUI();
+});
+mousePad.addEventListener('wheel', e => {
+  e.preventDefault();
+  if (e.deltaY < 0) { mCounts.up++; document.getElementById('mUp').classList.add('hit'); }
+  else if (e.deltaY > 0) { mCounts.down++; document.getElementById('mDown').classList.add('hit'); }
+  updateMouseUI();
+}, { passive: false });
+document.getElementById('mouseResetBtn').onclick = () => {
+  Object.keys(mCounts).forEach(k => mCounts[k] = 0);
+  document.querySelectorAll('.m-btn').forEach(el => el.classList.remove('hit'));
+  updateMouseUI();
+};
+
+const touchOverlay = document.getElementById('touchOverlay');
+const touchGrid = document.getElementById('touchGrid');
+const touchHud = document.getElementById('touchHud');
+let touchDown = false, touchedCount = 0;
+for (let i = 0; i < 160; i++) {
+  const cell = document.createElement('div');
+  cell.className = 't-cell';
+  touchGrid.appendChild(cell);
+}
+function markTouchPoint(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (el && el.classList.contains('t-cell') && !el.classList.contains('on')) {
+    el.classList.add('on');
+    touchedCount++;
+    touchHud.textContent = 'Đã tô: ' + touchedCount + '/160 ô · Phím R: xóa · Esc: thoát';
+  }
+}
+function resetTouchGrid() {
+  touchedCount = 0;
+  touchGrid.querySelectorAll('.t-cell').forEach(c => c.classList.remove('on'));
+  touchHud.textContent = 'Giữ chuột hoặc vuốt màn hình để tô xanh từng ô · Phím R: xóa · Esc: thoát';
+}
+function closeTouchTest() {
+  touchOverlay.classList.remove('open');
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+document.getElementById('touchOpenBtn').onclick = () => {
+  resetTouchGrid();
+  touchOverlay.classList.add('open');
+  if (touchOverlay.requestFullscreen) touchOverlay.requestFullscreen().catch(() => {});
+};
+touchGrid.addEventListener('pointerdown', e => { touchDown = true; markTouchPoint(e.clientX, e.clientY); });
+touchGrid.addEventListener('pointermove', e => { if (touchDown) markTouchPoint(e.clientX, e.clientY); });
+window.addEventListener('pointerup', () => touchDown = false);
+
+// Quick Checklist pills
+const checkItems = ['Màn hình', 'Bàn phím', 'Loa', 'Micro', 'Webcam', 'Chuột / Cảm ứng', 'Ngoại hình'];
+const checkRow = document.getElementById('checkRow');
+checkItems.forEach(name => {
+  let state = 0;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'pill';
+  b.textContent = name + ': Chưa test';
+  b.onclick = () => {
+    state = (state + 1) % 3;
+    b.className = 'pill' + (state === 1 ? ' pass' : (state === 2 ? ' fail' : ''));
+    b.textContent = name + ': ' + (state === 1 ? 'Đạt' : (state === 2 ? 'Lỗi' : 'Chưa test'));
+  };
+  checkRow.appendChild(b);
+});
+</script>
+</body>
+</html>
