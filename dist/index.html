@@ -219,6 +219,10 @@ video.cam.mirror{transform:scaleX(-1)}
       Chuột &amp; Cảm ứng
     </button>
     <div class="nav-sep"></div>
+    <button class="nav-btn" data-page="macbook">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2H8V6a4 4 0 0 1 4-4z"/><rect x="3" y="8" width="18" height="13" rx="2"/></svg>
+      Check MacBook (MDM)
+    </button>
     <button class="nav-btn" data-page="windesk">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
       App Windows (.exe)
@@ -338,7 +342,7 @@ video.cam.mirror{transform:scaleX(-1)}
             <div style="color:var(--muted);font-size:12.5px;margin-top:2px">Đọc chính xác CPU, khe RAM trống, sức khỏe SSD (SMART), độ chai pin, lỗi Driver &amp; xuất ảnh phiếu dán Zalo:</div>
           </div>
           <div class="row">
-            <code class="cmd-inline" id="psCmd">irm https://laptop.hoangphat360.vn/go.ps1 | iex</code>
+            <code class="cmd-inline" id="psCmd">powershell -Command "irm https://laptop.hoangphat360.vn/go.ps1 | iex"</code>
             <button class="btn accent" id="copyPsBtn" type="button">Copy lệnh</button>
           </div>
         </div>
@@ -438,7 +442,25 @@ video.cam.mirror{transform:scaleX(-1)}
         </div>
       </section>
 
-      <!-- 7. APP WINDOWS -->
+      <!-- 7. CHECK MACBOOK (MDM / ICLOUD / PIN) -->
+      <section class="page" id="page-macbook">
+        <div class="sec-title">Kiểm tra chuyên sâu MacBook (MDM · Bypass /etc/hosts · iCloud · Pin · SSD)</div>
+        <div class="card">
+          <p style="margin:0 0 12px;color:var(--muted)">Trên MacBook, trình duyệt web không đọc được khóa MDM, iCloud hay số lần sạc Pin. Mở <strong>Terminal</strong> (<code>Cmd + Space</code> -> gõ <code>terminal</code>) rồi dán đúng 1 dòng này:</p>
+          <div class="row" style="margin-bottom:14px">
+            <code class="cmd-inline" id="macCmd">curl -sL https://laptop.hoangphat360.vn/mac.sh | bash</code>
+            <button class="btn accent" id="copyMacBtn" type="button">Copy lệnh MacBook</button>
+          </div>
+          <div class="hw-grid" style="margin-bottom:0">
+            <div class="hw-card"><div class="hw-cap">1. Soi MDM &amp; DEP</div><div class="hw-val">profiles status</div><div class="hw-sub">Kiểm tra máy công ty quản lý từ xa (Enrolled via DEP / MDM).</div></div>
+            <div class="hw-card"><div class="hw-cap">2. Soi Bypass MDM</div><div class="hw-val">Quét /etc/hosts</div><div class="hw-sub">Phát hiện máy bị chặn domain Apple để lách MDM ẩn.</div></div>
+            <div class="hw-card"><div class="hw-cap">3. Activation Lock</div><div class="hw-val">Khóa iCloud</div><div class="hw-sub">Xác nhận Find My Mac đã tắt hoàn toàn (Disabled).</div></div>
+            <div class="hw-card"><div class="hw-cap">4. Pin · SSD · Phiếu</div><div class="hw-val">Tự xuất phiếu HTML</div><div class="hw-sub">Đọc Cycle Count, % Pin tối đa, SSD SMART &amp; tự mở phiếu in/gửi khách.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. APP WINDOWS -->
       <section class="page" id="page-windesk">
         <div class="sec-title">Ứng dụng WinDesk 3.1.0 cho Windows</div>
         <div class="card">
@@ -447,9 +469,9 @@ video.cam.mirror{transform:scaleX(-1)}
             <a class="btn accent" href="./WinDesk.zip" download>Tải bản nén WinDesk (.zip)</a>
             <a class="btn" href="./Start-WinDesk.ps1">Xem mã nguồn launcher</a>
           </div>
-          <div style="color:var(--muted);font-size:13px;margin-bottom:6px">Hoặc mở PowerShell dán lệnh này (tự tải bản mới nhất, không bị Edge chặn):</div>
+          <div style="color:var(--muted);font-size:13px;margin-bottom:6px">Cách nhanh nhất (3 giây): bấm Copy lệnh -> nhấn tổ hợp Win + R -> Ctrl + V -> Enter:</div>
           <div class="row">
-            <code class="cmd-inline">irm https://laptop.hoangphat360.vn/go.ps1 | iex</code>
+            <code class="cmd-inline">powershell -Command "irm https://laptop.hoangphat360.vn/go.ps1 | iex"</code>
             <button class="btn" id="copyPsBtn2" type="button">Copy lệnh</button>
           </div>
         </div>
@@ -484,6 +506,7 @@ async function copyText(txt, okMsg) {
 }
 document.getElementById('copyPsBtn').onclick = () => copyText(document.getElementById('psCmd').textContent, 'Đã sao chép lệnh PowerShell!');
 document.getElementById('copyPsBtn2').onclick = () => copyText(document.getElementById('psCmd').textContent, 'Đã sao chép lệnh PowerShell!');
+document.getElementById('copyMacBtn').onclick = () => copyText(document.getElementById('macCmd').textContent, 'Đã sao chép lệnh kiểm tra MacBook (dán vào Terminal)!');
 document.getElementById('copyReportBtn').onclick = () => copyText(summaryReport || 'Chưa đọc xong thông số.', 'Đã sao chép thông tin thiết bị.');
 
 function detectGpu() {

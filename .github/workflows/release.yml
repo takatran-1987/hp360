@@ -43,6 +43,9 @@ jobs:
           Copy-Item .\dist\Start-WinDesk.ps1 (Join-Path $site 'Start-WinDesk.ps1') -Force
           Copy-Item .\dist\Start-WinDesk.ps1 (Join-Path $site 'go.ps1') -Force
           Copy-Item .\dist\index.html (Join-Path $site 'index.html') -Force
+          if (Test-Path .\dist\mac.sh) {
+              Copy-Item .\dist\mac.sh (Join-Path $site 'mac.sh') -Force
+          }
           if (Test-Path .\dist\CNAME) {
               Copy-Item .\dist\CNAME (Join-Path $site 'CNAME') -Force
           }
