@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.1.0";
+    private const string AppVersion = "3.2.0";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -976,10 +976,13 @@ internal sealed class WinDesk : Form
                 double maxRam = memoryArrays.Sum(array => (double)array.MaximumKiB) / 1048576;
                 bool fixedRam = modules.Count > 0 && modules.Count == totalSlots &&
                     modules.All(module => module.FormFactor == 14 || module.FormFactor == 21 || module.FormFactor == 22);
-                string ramUpgrade = dell5510 ? "Nâng cấp: tối đa 32 GiB DDR4 (Dell)" : fixedRam ? "RAM hàn theo BIOS · Không thấy khe nâng cấp"
+                double extraRam = Math.Max(0, maxRam - ramGiB);
+                string ramUpgrade = dell5510 ? "Có thể nâng cấp tối đa 32 GB DDR4 (Dell)" : fixedRam ? "RAM hàn theo BIOS · Không thấy khe nâng cấp"
                     : memoryArrays.Count > 0 && memoryArrays.All(array => array.MaximumKiB > 0) && maxRam >= ramGiB
-                        ? (maxRam > ramGiB ? "Có thể nâng cấp · " : "") + "Tối đa " + maxRam.ToString("0.#") + " GiB (BIOS)"
-                        : "Nâng cấp RAM: chưa xác định";
+                        ? (extraRam >= 1
+                            ? "Có thể nâng cấp tối đa " + maxRam.ToString("0.#") + " GB (thêm +" + extraRam.ToString("0.#") + " GB)"
+                            : "Đã đạt mức tối đa " + maxRam.ToString("0.#") + " GB (BIOS)")
+                        : "Nâng cấp RAM: chưa xác định theo BIOS";
                 string ramSlots = modules.Count == 0 ? "" : "Đã gắn " + modules.Count + " khe";
                 if (ramSlots != "" && totalSlots >= modules.Count)
                     ramSlots += " · Còn trống " + (totalSlots - modules.Count) + " khe";
@@ -1024,8 +1027,13 @@ internal sealed class WinDesk : Form
                 var windowsLines = new[] { windows, windowsFacts, activation }.Where(value => !string.IsNullOrWhiteSpace(value));
                 var details = new[]
                 {
-                    Card("CPU", processors.Select(cpu => string.Format("{0}\r\n{1} nhân · {2} luồng\r\nXung hiện tại: {3}\r\nTối đa theo BIOS: {4}", cpu.Name, cpu.Cores, cpu.Threads,
-                        FormatClock(cpu.Clock), FormatClock(cpu.MaxClock)))),
+                    Card("CPU", processors.Select(cpu =>
+                    {
+                        string gen = CpuGenerationYear(cpu.Name);
+                        string line2 = (gen != "" ? gen + " · " : "") + cpu.Cores + " nhân · " + cpu.Threads + " luồng";
+                        return string.Format("{0}\r\n{1}\r\nXung hiện tại: {2}\r\nTối đa theo BIOS: {3}",
+                            cpu.Name, line2, FormatClock(cpu.Clock), FormatClock(cpu.MaxClock));
+                    })),
                     Card("RAM", new[] { ramSpec, ramModules, ramUpgrade }),
                     Card("GPU", video),
                     Card("Ổ lưu trữ hệ thống", new[] { diskSpec, diskNotes, diskUpgrade, diskUpgradeDetails }),
@@ -1047,7 +1055,13 @@ internal sealed class WinDesk : Form
                     Notes = new[] { cpuUsage.HasValue ? string.Format("Sử dụng {0}% · Còn trống {1}%", cpuUsage, 100 - cpuUsage.Value) : "", ramNotes, diskNotes },
                     Windows = windows, WindowsFacts = windowsFacts, Activation = activation,
                     Model = model, RamUpgrade = ramUpgrade, RamSlots = ramSlots, DiskUpgrade = diskUpgrade,
-                    StorageHealth = storageHealth, DriverIssues = driverIssues, GpuSummary = string.Join(" / ", video.Select(FirstLine)) };
+                    StorageHealth = storageHealth, DriverIssues = driverIssues, GpuSummary = string.Join(" / ", video.Select(FirstLine)),
+                    DiskNotes = diskNotes,
+                    CpuOverview = string.Join("\r\n", processors.Select(cpu =>
+                    {
+                        string gen = CpuGenerationYear(cpu.Name);
+                        return (gen != "" ? gen + "\r\n" : "") + cpu.Cores + " nhân · " + cpu.Threads + " luồng";
+                    })) };
             });
 
             var data = snapshot.Details;
@@ -1085,9 +1099,10 @@ internal sealed class WinDesk : Form
             }
 
             RenderHardwareCards(overviewCards, data, new Dictionary<string, string> {
-                { "Hệ điều hành", snapshot.Activation },
+                { "CPU", snapshot.CpuOverview },
+                { "Hệ điều hành", string.Join("\r\n", new[] { snapshot.Activation, snapshot.WindowsFacts }.Where(value => !string.IsNullOrWhiteSpace(value))) },
                 { "RAM", string.Join("\r\n", new[] { snapshot.RamSlots, snapshot.RamUpgrade }.Where(value => value != "")) },
-                { "Ổ lưu trữ hệ thống", snapshot.DiskUpgrade }
+                { "Ổ lưu trữ hệ thống", string.Join("\r\n", new[] { snapshot.DiskNotes, snapshot.DiskUpgrade, snapshot.StorageHealth.Summary }.Where(value => !string.IsNullOrWhiteSpace(value))) }
             });
             RenderHardwareCards(cards, data, null);
             report = string.Join("\r\n\r\n", data.Concat(snapshot.ExtraDetails).Select(item => item.Key + "\r\n" + item.Value));
@@ -1239,6 +1254,55 @@ internal sealed class WinDesk : Form
             return string.Join("\r\n\r\n", screens.Select(screen => screen.Name + "\r\n" + screen.Description));
         }
         finally { screenCards.ResumeLayout(); }
+    }
+
+    private static string CpuGenerationYear(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        var ultra = Regex.Match(name, @"Core(?:\(TM\))?\s+Ultra\s+\d+\s+(\d)\d{2}", RegexOptions.IgnoreCase);
+        if (ultra.Success)
+        {
+            string s = ultra.Groups[1].Value;
+            if (s == "1") return "Core Ultra Đời 1 (2024)";
+            if (s == "2") return "Core Ultra Đời 2 (2024–2025)";
+            return "Core Ultra Đời " + s + " (2025+)";
+        }
+        var intel = Regex.Match(name, @"i[3579]-(\d{4,5})", RegexOptions.IgnoreCase);
+        if (intel.Success)
+        {
+            string num = intel.Groups[1].Value;
+            int gen = num.Length == 5 ? int.Parse(num.Substring(0, 2)) : int.Parse(num.Substring(0, 1));
+            var years = new Dictionary<int, string>
+            {
+                { 4, "2013–2014" }, { 5, "2015" }, { 6, "2015–2016" }, { 7, "2016–2017" },
+                { 8, "2017–2018" }, { 9, "2018–2019" }, { 10, "2019–2020" }, { 11, "2020–2021" },
+                { 12, "2022" }, { 13, "2023" }, { 14, "2023–2024" }
+            };
+            string yr;
+            return years.TryGetValue(gen, out yr) ? ("Đời " + gen + " (" + yr + ")") : ("Đời " + gen);
+        }
+        var coreSeries = Regex.Match(name, @"Core(?:\(TM\))?\s+[357]\s+(\d)\d{2}[A-Z]", RegexOptions.IgnoreCase);
+        if (coreSeries.Success)
+        {
+            string s = coreSeries.Groups[1].Value;
+            return s == "1" ? "Core Series 1 (2024)" : ("Core Series " + s + " (2025+)");
+        }
+        var ryzenAi = Regex.Match(name, @"Ryzen\s+AI\s+\d+.*?(\d)\d{2}", RegexOptions.IgnoreCase);
+        if (ryzenAi.Success)
+            return "Ryzen AI " + ryzenAi.Groups[1].Value + "00 (2024–2025)";
+        var ryzen = Regex.Match(name, @"Ryzen\s+[3579]\s+(?:PRO\s+)?(\d)\d{3}", RegexOptions.IgnoreCase);
+        if (ryzen.Success)
+        {
+            string s = ryzen.Groups[1].Value;
+            var years = new Dictionary<string, string>
+            {
+                { "2", "2018" }, { "3", "2019" }, { "4", "2020" }, { "5", "2021" },
+                { "6", "2022" }, { "7", "2023" }, { "8", "2024" }, { "9", "2024–2025" }
+            };
+            string yr;
+            return years.TryGetValue(s, out yr) ? ("Ryzen " + s + "000 (" + yr + ")") : ("Ryzen " + s + "000");
+        }
+        return "";
     }
 
     private static string FormatClock(uint mhz)
