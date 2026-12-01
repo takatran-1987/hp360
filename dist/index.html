@@ -506,9 +506,14 @@ body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;ju
     <div class="sec-h">Kiểm tra chuyên sâu MacBook (MDM · Bypass /etc/hosts · Kernel Panic · Công suất sạc · Pin)</div>
     <div class="box">
       <p style="margin:0 0 12px;color:var(--muted)">Mở <strong>Terminal</strong> trên MacBook (<code>Cmd + Space</code> -> gõ <code>terminal</code>) rồi dán 1 dòng này — 2 giây ra đầy đủ phiếu kiểm định Liquid Glass &amp; nút Copy báo giá Zalo:</p>
-      <div class="row">
+      <div class="row" style="margin-bottom:12px">
         <code class="cmd-inline" id="macCmd">curl -sL https://laptop.hoangphat360.vn/mac.sh | bash</code>
-        <button class="btn accent" id="copyMacBtn" type="button">Copy lệnh MacBook</button>
+        <button class="btn accent" id="copyMacBtn" type="button">Copy lệnh chạy ngay</button>
+      </div>
+      <div style="color:var(--muted);font-size:13px;margin-bottom:8px">Hoặc cài sẵn icon <strong>HP360 Check.app</strong> ngay trên Desktop MacBook (chạy 1 lần, từ sau bấm đúp là quét luôn, không bị Apple chặn):</div>
+      <div class="row">
+        <code class="cmd-inline" id="macInstallCmd">curl -sL https://laptop.hoangphat360.vn/install-mac.sh | bash</code>
+        <button class="btn" id="copyMacInstallBtn" type="button">Copy lệnh cài App Mac</button>
       </div>
     </div>
 
@@ -621,6 +626,7 @@ document.getElementById('webSalesCopyBtn').onclick = copySalesPost;
 document.getElementById('webPrintBtn').onclick = () => window.print();
 document.getElementById('copyDeepBtn').onclick = () => copyText(document.getElementById('deepCmd').textContent, 'Đã sao chép lệnh kiểm tra chuyên sâu!');
 document.getElementById('copyMacBtn').onclick = () => copyText(document.getElementById('macCmd').textContent, 'Đã sao chép lệnh Check MacBook (dán vào Terminal)!');
+document.getElementById('copyMacInstallBtn').onclick = () => copyText(document.getElementById('macInstallCmd').textContent, 'Đã sao chép lệnh cài HP360 Check.app trên Desktop MacBook!');
 document.getElementById('copyWinBtn').onclick = () => copyText(document.getElementById('winCmd').textContent, 'Đã sao chép lệnh WinDesk (nhấn Win + R rồi Ctrl + V)!');
 
 function detectGpu() {
@@ -632,7 +638,7 @@ function detectGpu() {
     if (ext) {
       const r = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '';
       const v = gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) || '';
-      const clean = r.replace(/^ANGLE \(([^,]+,\s*)?/, '').replace(/^ANGLE Metal Renderer:\s*/i, '').replace(/,\s*Unspecified Version/i, '').replace(/,\s*OpenGL.*\)$/, '').replace(/\)$/, '').trim();
+      const clean = r.replace(/^ANGLE \(([^,]+,\s*)?/i, '').replace(/^ANGLE Metal Renderer:\s*/i, '').replace(/\(0x[0-9a-f]+\)/gi, '').replace(/Direct3D\d*.*$/i, '').replace(/D3D\d*.*$/i, '').replace(/vs_\d+_\d+.*$/i, '').replace(/OpenGL.*$/i, '').replace(/,\s*Unspecified Version/i, '').replace(/\(R\)|\(TM\)/gi, '').replace(/[),\s]+$/, '').replace(/\s{2,}/g, ' ').trim();
       return { name: clean || r || 'GPU WebGL', vendor: v };
     }
     return { name: gl.getParameter(gl.RENDERER) || 'GPU WebGL', vendor: '' };
@@ -673,12 +679,17 @@ async function readAllSystemInfo() {
   if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
     try {
       const hi = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness', 'platform', 'platformVersion']);
-      if (hi.platform) osLabel = hi.platform + (hi.platformVersion ? ' (' + hi.platformVersion.split('.')[0] + ')' : '');
+      if (hi.platform) {
+        const maj = parseInt((hi.platformVersion || '0').split('.')[0], 10);
+        if (/Windows/i.test(hi.platform)) osLabel = maj >= 13 ? 'Windows 11' : (maj >= 1 ? 'Windows 10' : 'Windows');
+        else if (/macOS/i.test(hi.platform)) osLabel = 'macOS';
+        else osLabel = hi.platform;
+      }
       if (hi.architecture) archLabel = hi.architecture.toUpperCase() + (hi.bitness ? ' ' + hi.bitness + '-bit' : '');
     } catch (e) {}
   }
 
-  document.getElementById('devName').textContent = isMac ? ('MacBook · ' + gpu.name) : (osLabel + ' · ' + gpu.name);
+  document.getElementById('devName').textContent = isMac ? ('MacBook · ' + gpu.name) : ('Laptop ' + osLabel + ' · ' + gpu.name);
 
   // CPU
   document.getElementById('tagArch').textContent = archLabel;

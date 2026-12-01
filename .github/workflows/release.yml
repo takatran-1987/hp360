@@ -47,6 +47,10 @@ jobs:
               $macText = (Get-Content -Raw -Encoding UTF8 .\dist\mac.sh) -replace "`r`n", "`n"
               [IO.File]::WriteAllText((Join-Path $site 'mac.sh'), $macText, (New-Object Text.UTF8Encoding($false)))
           }
+          if (Test-Path .\dist\install-mac.sh) {
+              $instText = (Get-Content -Raw -Encoding UTF8 .\dist\install-mac.sh) -replace "`r`n", "`n"
+              [IO.File]::WriteAllText((Join-Path $site 'install-mac.sh'), $instText, (New-Object Text.UTF8Encoding($false)))
+          }
           if (Test-Path .\dist\CNAME) {
               Copy-Item .\dist\CNAME (Join-Path $site 'CNAME') -Force
           }
