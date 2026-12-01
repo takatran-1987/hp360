@@ -16,13 +16,13 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.4.0";
-    private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
-    private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
-    private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
+    private const string AppVersion = "3.5.0";
+    private static readonly Color CanvasColor = Color.FromArgb(4, 8, 14);
+    private static readonly Color SurfaceColor = Color.FromArgb(14, 21, 31);
+    private static readonly Color ControlColor = Color.FromArgb(24, 35, 50);
     private static readonly Color TextColor = Color.FromArgb(245, 246, 252);
     private static readonly Color SecondaryTextColor = Color.FromArgb(186, 193, 214);
-    private static readonly Color AccentColor = Color.FromArgb(89, 64, 194);
+    private static readonly Color AccentColor = Color.FromArgb(14, 154, 184);
     private readonly Label status = new Label { Dock = DockStyle.Bottom, Height = 32, Padding = new Padding(18, 5, 0, 0) };
     private readonly TableLayoutPanel cards = new SmoothGrid { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top };
     private readonly Button refresh = new Button { Text = "Làm mới", AutoSize = true };
@@ -627,9 +627,9 @@ internal sealed class WinDesk : Form
         var names = new[] { "CPU", "RAM", "Ổ hệ thống" };
         var gradients = new[]
         {
-            new[] { Color.FromArgb(115, 49, 198), Color.FromArgb(66, 30, 147) },
-            new[] { Color.FromArgb(42, 89, 205), Color.FromArgb(23, 50, 153) },
-            new[] { Color.FromArgb(178, 56, 80), Color.FromArgb(129, 40, 62) }
+            new[] { Color.FromArgb(14, 122, 152), Color.FromArgb(10, 58, 78) },
+            new[] { Color.FromArgb(20, 86, 158), Color.FromArgb(12, 42, 86) },
+            new[] { Color.FromArgb(18, 126, 98), Color.FromArgb(10, 62, 54) }
         };
         for (int i = 0; i < names.Length; i++)
         {
@@ -726,14 +726,14 @@ internal sealed class WinDesk : Form
             var bounds = new Rectangle(0, 0, width, height);
             using (var graphics = Graphics.FromImage(result))
             {
-                using (var baseGradient = new LinearGradientBrush(bounds, Color.FromArgb(24, 30, 43),
-                    Color.FromArgb(9, 23, 45), 42f))
+                using (var baseGradient = new LinearGradientBrush(bounds, Color.FromArgb(2, 6, 10),
+                    Color.FromArgb(4, 14, 22), 35f))
                     graphics.FillRectangle(baseGradient, bounds);
 
-                PaintGlow(graphics, new RectangleF(-width * .12f, -height * .73f, width * 1.66f, height * 1.61f),
-                    Color.FromArgb(62, 32, 81, 169));
-                PaintGlow(graphics, new RectangleF(width * .28f, height * .28f, width * 1.37f, height * 1.48f),
-                    Color.FromArgb(142, 12, 159, 193));
+                PaintGlow(graphics, new RectangleF(width * .25f, -height * .45f, width * 1.15f, height * 1.25f),
+                    Color.FromArgb(135, 12, 175, 200));
+                PaintGlow(graphics, new RectangleF(-width * .10f, -height * .30f, width * .95f, height * .95f),
+                    Color.FromArgb(55, 10, 96, 120));
             }
             return result;
         }

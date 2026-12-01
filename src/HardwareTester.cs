@@ -252,10 +252,10 @@ internal static class HardwareTester
             int pad = (int)(44 * scale);
 
             // Neon studio backdrop matching WinDesk
-            using (var bg = new LinearGradientBrush(ClientRectangle, Color.FromArgb(20, 26, 42), Color.FromArgb(8, 20, 42), 38f))
+            using (var bg = new LinearGradientBrush(ClientRectangle, Color.FromArgb(2, 5, 8), Color.FromArgb(4, 14, 22), 35f))
                 g.FillRectangle(bg, ClientRectangle);
-            PaintGlow(g, new RectangleF(-w * 0.15f, -h * 0.55f, w * 1.1f, h * 1.2f), Color.FromArgb(72, 89, 64, 194));
-            PaintGlow(g, new RectangleF(w * 0.35f, h * 0.30f, w * 0.95f, h * 1.1f), Color.FromArgb(92, 12, 159, 193));
+            PaintGlow(g, new RectangleF(w * 0.28f, -h * 0.42f, w * 1.1f, h * 1.2f), Color.FromArgb(135, 12, 175, 200));
+            PaintGlow(g, new RectangleF(-w * 0.10f, -h * 0.25f, w * 0.85f, h * 0.85f), Color.FromArgb(52, 10, 96, 120));
 
             using (var fBrand = new Font("Segoe UI", 13f * scale, FontStyle.Bold))
             using (var fHero = new Font("Segoe UI", 32f * scale, FontStyle.Bold))
@@ -265,7 +265,7 @@ internal static class HardwareTester
             using (var fSub = new Font("Segoe UI", 12f * scale, FontStyle.Regular))
             using (var fFooter = new Font("Segoe UI", 12.5f * scale, FontStyle.Bold))
             using (var fHint = new Font("Segoe UI", 10f * scale, FontStyle.Regular))
-            using (var bAccent = new SolidBrush(Color.FromArgb(166, 152, 255)))
+            using (var bAccent = new SolidBrush(Color.FromArgb(34, 211, 238)))
             using (var bMuted = new SolidBrush(Color.FromArgb(182, 192, 218)))
             using (var bWhite = new SolidBrush(Color.FromArgb(246, 248, 255)))
             using (var pCard = new Pen(Color.FromArgb(70, 255, 255, 255), 1.2f))
@@ -318,7 +318,7 @@ internal static class HardwareTester
                     int cy = y + row * (cardH + gap);
                     var rect = new Rectangle(cx, cy, cardW, cardH);
 
-                    FillRoundRect(g, Color.FromArgb(228, 22, 26, 40), rect, 16);
+                    FillRoundRect(g, Color.FromArgb(215, 12, 18, 26), rect, 16);
                     DrawRoundRect(g, pCard, rect, 16);
                     FillRoundRect(g, cards[i].Top, new Rectangle(cx + 18, cy + 16, (int)(44 * scale), (int)(5 * scale)), 3);
 
@@ -333,7 +333,7 @@ internal static class HardwareTester
                 // Bottom studio footer bar
                 int fy = h - footerH;
                 var fRect = new Rectangle(pad, fy, w - pad * 2, (int)(48 * scale));
-                FillRoundRect(g, Color.FromArgb(215, 28, 31, 46), fRect, 12);
+                FillRoundRect(g, Color.FromArgb(215, 12, 18, 26), fRect, 12);
                 DrawRoundRect(g, pCard, fRect, 12);
                 string foot = string.IsNullOrWhiteSpace(data.FooterNote)
                     ? "HOÀNG PHÁT 360  ·  Tổng đài: 1900.2018  ·  hoangphat360.vn  ·  CN Q.5 · CN Q.1 · CN Q.7"
