@@ -194,6 +194,172 @@ internal static class HardwareTester
         catch { return fallback; }
     }
 
+    public sealed class ShowcaseData
+    {
+        public string Model;
+        public string Subtitle;
+        public string CpuTitle;
+        public string CpuSub;
+        public string RamTitle;
+        public string RamSub;
+        public string DiskTitle;
+        public string DiskSub;
+        public string GpuTitle;
+        public string GpuSub;
+        public string ScreenTitle;
+        public string ScreenSub;
+        public string BatteryTitle;
+        public string BatterySub;
+        public int BatteryLevel;
+        public string StatusBadge;
+        public bool StatusOk;
+        public string FooterNote;
+    }
+
+    public static void ShowShowcase(Form owner, ShowcaseData data)
+    {
+        using (var form = new ShowcaseForm(data))
+            form.ShowDialog(owner);
+    }
+
+    private sealed class ShowcaseForm : Form
+    {
+        private readonly ShowcaseData data;
+
+        public ShowcaseForm(ShowcaseData data)
+        {
+            this.data = data;
+            FormBorderStyle = FormBorderStyle.None;
+            WindowState = FormWindowState.Maximized;
+            TopMost = true;
+            DoubleBuffered = true;
+            KeyPreview = true;
+            BackColor = Color.FromArgb(12, 16, 28);
+            KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape || e.KeyCode == Keys.F11) Close(); };
+            MouseClick += (s, e) => { if (e.Button == MouseButtons.Right) Close(); };
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            int w = ClientSize.Width;
+            int h = ClientSize.Height;
+            if (w < 200 || h < 200) return;
+
+            float scale = Math.Max(0.75f, Math.Min(1.35f, Math.Min(w / 1366f, h / 768f)));
+            int pad = (int)(44 * scale);
+
+            // Neon studio backdrop matching WinDesk
+            using (var bg = new LinearGradientBrush(ClientRectangle, Color.FromArgb(20, 26, 42), Color.FromArgb(8, 20, 42), 38f))
+                g.FillRectangle(bg, ClientRectangle);
+            PaintGlow(g, new RectangleF(-w * 0.15f, -h * 0.55f, w * 1.1f, h * 1.2f), Color.FromArgb(72, 89, 64, 194));
+            PaintGlow(g, new RectangleF(w * 0.35f, h * 0.30f, w * 0.95f, h * 1.1f), Color.FromArgb(92, 12, 159, 193));
+
+            using (var fBrand = new Font("Segoe UI", 13f * scale, FontStyle.Bold))
+            using (var fHero = new Font("Segoe UI", 32f * scale, FontStyle.Bold))
+            using (var fHeroSub = new Font("Segoe UI", 13f * scale, FontStyle.Regular))
+            using (var fCap = new Font("Segoe UI", 11.5f * scale, FontStyle.Bold))
+            using (var fVal = new Font("Segoe UI", 17.5f * scale, FontStyle.Bold))
+            using (var fSub = new Font("Segoe UI", 12f * scale, FontStyle.Regular))
+            using (var fFooter = new Font("Segoe UI", 12.5f * scale, FontStyle.Bold))
+            using (var fHint = new Font("Segoe UI", 10f * scale, FontStyle.Regular))
+            using (var bAccent = new SolidBrush(Color.FromArgb(166, 152, 255)))
+            using (var bMuted = new SolidBrush(Color.FromArgb(182, 192, 218)))
+            using (var bWhite = new SolidBrush(Color.FromArgb(246, 248, 255)))
+            using (var pCard = new Pen(Color.FromArgb(70, 255, 255, 255), 1.2f))
+            {
+                int y = (int)(30 * scale);
+                g.DrawString("HOANGPHAT360.VN by Trần Quang Vũ  ·  THÔNG SỐ KIỂM ĐỊNH THỰC TẾ", fBrand, bAccent, pad, y);
+
+                string badgeText = string.IsNullOrWhiteSpace(data.StatusBadge) ? "ĐÃ KIỂM ĐỊNH" : data.StatusBadge;
+                SizeF bsz = g.MeasureString(badgeText, fCap);
+                int bw = (int)Math.Ceiling(bsz.Width) + (int)(28 * scale);
+                int bh = (int)(34 * scale);
+                var bRect = new Rectangle(w - pad - bw, y - 4, bw, bh);
+                FillRoundRect(g, data.StatusOk ? Color.FromArgb(22, 138, 76) : Color.FromArgb(178, 108, 18), bRect, bh / 2);
+                g.DrawString(badgeText, fCap, Brushes.White, bRect.X + (int)(14 * scale), bRect.Y + (int)(6 * scale));
+
+                y += (int)(34 * scale);
+                string model = string.IsNullOrWhiteSpace(data.Model) ? Environment.MachineName : data.Model;
+                g.DrawString(model, fHero, bWhite, new RectangleF(pad, y, w - pad * 2, 56 * scale));
+                y += (int)(54 * scale);
+                if (!string.IsNullOrWhiteSpace(data.Subtitle))
+                {
+                    g.DrawString(data.Subtitle, fHeroSub, bMuted, new RectangleF(pad, y, w - pad * 2, 28 * scale));
+                    y += (int)(34 * scale);
+                }
+                else y += (int)(16 * scale);
+
+                // 6 big cards (3x2)
+                int footerH = (int)(68 * scale);
+                int gridH = h - y - footerH - (int)(20 * scale);
+                int gap = (int)(18 * scale);
+                int cardW = (w - pad * 2 - gap * 2) / 3;
+                int cardH = Math.Max((int)(140 * scale), (gridH - gap) / 2);
+
+                var cards = new[]
+                {
+                    new { Cap = "BỘ VI XỬ LÝ (CPU)", Val = data.CpuTitle, Sub = data.CpuSub, Top = Color.FromArgb(115, 49, 198) },
+                    new { Cap = "BỘ NHỚ (RAM)", Val = data.RamTitle, Sub = data.RamSub, Top = Color.FromArgb(42, 89, 205) },
+                    new { Cap = "Ổ CỨNG (SSD)", Val = data.DiskTitle, Sub = data.DiskSub, Top = Color.FromArgb(13, 142, 179) },
+                    new { Cap = "ĐỒ HỌA (GPU)", Val = data.GpuTitle, Sub = data.GpuSub, Top = Color.FromArgb(95, 72, 214) },
+                    new { Cap = "MÀN HÌNH", Val = data.ScreenTitle, Sub = data.ScreenSub, Top = Color.FromArgb(178, 56, 80) },
+                    new { Cap = "PIN & TÌNH TRẠNG", Val = data.BatteryTitle, Sub = data.BatterySub,
+                          Top = data.BatteryLevel == 1 ? Color.FromArgb(24, 148, 82) : (data.BatteryLevel == 2 ? Color.FromArgb(186, 120, 20) : Color.FromArgb(182, 44, 56)) }
+                };
+
+                for (int i = 0; i < cards.Length; i++)
+                {
+                    int col = i % 3;
+                    int row = i / 3;
+                    int cx = pad + col * (cardW + gap);
+                    int cy = y + row * (cardH + gap);
+                    var rect = new Rectangle(cx, cy, cardW, cardH);
+
+                    FillRoundRect(g, Color.FromArgb(228, 22, 26, 40), rect, 16);
+                    DrawRoundRect(g, pCard, rect, 16);
+                    FillRoundRect(g, cards[i].Top, new Rectangle(cx + 18, cy + 16, (int)(44 * scale), (int)(5 * scale)), 3);
+
+                    int innerPad = (int)(20 * scale);
+                    g.DrawString(cards[i].Cap, fCap, bMuted, cx + innerPad, cy + (int)(28 * scale));
+                    g.DrawString(string.IsNullOrWhiteSpace(cards[i].Val) ? "—" : cards[i].Val, fVal, bWhite,
+                        new RectangleF(cx + innerPad, cy + (int)(56 * scale), cardW - innerPad * 2, (int)(62 * scale)));
+                    g.DrawString(string.IsNullOrWhiteSpace(cards[i].Sub) ? "" : cards[i].Sub, fSub, bMuted,
+                        new RectangleF(cx + innerPad, cy + (int)(120 * scale), cardW - innerPad * 2, cardH - (int)(130 * scale)));
+                }
+
+                // Bottom studio footer bar
+                int fy = h - footerH;
+                var fRect = new Rectangle(pad, fy, w - pad * 2, (int)(48 * scale));
+                FillRoundRect(g, Color.FromArgb(215, 28, 31, 46), fRect, 12);
+                DrawRoundRect(g, pCard, fRect, 12);
+                string foot = string.IsNullOrWhiteSpace(data.FooterNote)
+                    ? "HOÀNG PHÁT 360  ·  Tổng đài: 1900.2018  ·  hoangphat360.vn  ·  CN Q.5 · CN Q.1 · CN Q.7"
+                    : data.FooterNote;
+                g.DrawString(foot, fFooter, bWhite, fRect.X + (int)(18 * scale), fRect.Y + (int)(12 * scale));
+                string hint = "Esc / Chuột phải để thoát";
+                SizeF hsz = g.MeasureString(hint, fHint);
+                g.DrawString(hint, fHint, bMuted, fRect.Right - hsz.Width - (int)(16 * scale), fRect.Y + (int)(14 * scale));
+            }
+        }
+
+        private static void PaintGlow(Graphics graphics, RectangleF bounds, Color color)
+        {
+            using (var path = new GraphicsPath())
+            {
+                path.AddEllipse(bounds);
+                using (var brush = new PathGradientBrush(path))
+                {
+                    brush.CenterColor = color;
+                    brush.SurroundColors = new[] { Color.FromArgb(0, color) };
+                    graphics.FillPath(brush, path);
+                }
+            }
+        }
+    }
+
     public static void ShowScreenTest(Form owner)
     {
         using (var form = new ScreenTestForm())

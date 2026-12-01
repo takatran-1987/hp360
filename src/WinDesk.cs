@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.3.0";
+    private const string AppVersion = "3.4.0";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -28,6 +28,7 @@ internal sealed class WinDesk : Form
     private readonly Button refresh = new Button { Text = "Làm mới", AutoSize = true };
     private readonly Button update = new Button { Text = "Cập nhật app", AutoSize = true };
     private readonly Button copy = new Button { Text = "Sao chép", AutoSize = true, Enabled = false };
+    private readonly Button showcase = new Button { Text = "Trình chiếu", AutoSize = true, Enabled = false };
     private readonly AppFonts appFonts = new AppFonts();
     private readonly ToolTip detailsTip = new ToolTip { InitialDelay = 400, AutoPopDelay = 12000, ShowAlways = true };
     private readonly TableLayoutPanel overviewCards = new SmoothGrid { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top };
@@ -59,6 +60,9 @@ internal sealed class WinDesk : Form
     private string lastGpu = "";
     private string lastScreen = "";
     private string lastBattery = "";
+    private string lastCpuTitle = "", lastCpuSub = "", lastRamTitle = "", lastRamSub = "", lastDiskTitle = "", lastDiskSub = "", lastGpuTitle = "", lastGpuSub = "", lastScreenTitle = "", lastScreenSub = "", lastBatTitle = "", lastBatSub = "";
+    private int lastBatLevel = 0;
+    private int lastDriverErrors = 0;
     private List<KeyValuePair<string, int>> lastBadges = new List<KeyValuePair<string, int>>();
     private readonly Dictionary<string, string> testChecklist = new Dictionary<string, string>
     {
@@ -115,9 +119,9 @@ internal sealed class WinDesk : Form
                                          ForeColor = SecondaryTextColor });
         heading.Controls.Add(new Label { Text = "Tổng quan hệ thống", Dock = DockStyle.Top, Height = 42,
                                          ForeColor = Color.White, Font = new Font(Font.FontFamily, 24, FontStyle.Bold) });
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 320, Padding = new Padding(0, 23, 20, 0),
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 430, Padding = new Padding(0, 23, 20, 0),
                                              WrapContents = false, FlowDirection = FlowDirection.RightToLeft };
-        actions.Controls.AddRange(new Control[] { update, copy, refresh });
+        actions.Controls.AddRange(new Control[] { update, showcase, copy, refresh });
         foreach (Button action in actions.Controls)
         {
             action.Height = 32;
@@ -225,6 +229,9 @@ internal sealed class WinDesk : Form
             try { Clipboard.SetText(report); status.Text = "Đã sao chép thông tin máy."; }
             catch (Exception ex) { status.Text = ex.Message; }
         };
+        KeyPreview = true;
+        KeyDown += (sender, args) => { if (args.KeyCode == Keys.F11 && showcase.Enabled) OpenShowcase(); };
+        showcase.Click += (sender, args) => OpenShowcase();
     }
 
     private Panel CreateTestPage()
@@ -497,6 +504,35 @@ internal sealed class WinDesk : Form
             healthBadges.Controls.Add(pill);
         }
         healthBadges.ResumeLayout(true);
+    }
+
+    private void OpenShowcase()
+    {
+        string note = conditionNoteBox != null && !string.IsNullOrWhiteSpace(conditionNoteBox.Text)
+            ? conditionNoteBox.Text.Trim() + "   ·   HOÀNG PHÁT 360 · Hotline: 1900.2018"
+            : "";
+        var data = new HardwareTester.ShowcaseData
+        {
+            Model = deviceName.Text,
+            Subtitle = deviceDetails.Text + "   ·   " + osFacts.Text.Replace("\r\n", " · "),
+            CpuTitle = lastCpuTitle,
+            CpuSub = lastCpuSub,
+            RamTitle = lastRamTitle,
+            RamSub = lastRamSub,
+            DiskTitle = lastDiskTitle,
+            DiskSub = lastDiskSub,
+            GpuTitle = lastGpuTitle,
+            GpuSub = lastGpuSub,
+            ScreenTitle = lastScreenTitle,
+            ScreenSub = lastScreenSub,
+            BatteryTitle = lastBatTitle,
+            BatterySub = lastBatSub,
+            BatteryLevel = lastBatLevel,
+            StatusBadge = lastDriverErrors == 0 ? "✓ ĐÃ KIỂM ĐỊNH · DRIVER SẠCH" : ("CẦN KIỂM TRA · " + lastDriverErrors + " LỖI DRIVER"),
+            StatusOk = lastDriverErrors == 0,
+            FooterNote = note
+        };
+        HardwareTester.ShowShowcase(this, data);
     }
 
     private HardwareTester.ReportCardData BuildReportData()
@@ -1120,7 +1156,22 @@ internal sealed class WinDesk : Form
             RenderHardwareCards(cards, data, null);
             report = string.Join("\r\n\r\n", data.Concat(snapshot.ExtraDetails).Select(item => item.Key + "\r\n" + item.Value));
             report += "\r\n\r\nSức khỏe ổ cứng\r\n" + snapshot.StorageHealth.Details + "\r\n\r\nThông số màn hình\r\n" + screensReport + "\r\n\r\nPin\r\n" + snapshot.Battery.Text;
+            lastCpuTitle = snapshot.Specs[0];
+            lastCpuSub = snapshot.CpuOverview;
+            lastRamTitle = snapshot.Specs[1];
+            lastRamSub = string.Join("\r\n", new[] { snapshot.RamSlots, snapshot.RamUpgrade }.Where(v => !string.IsNullOrWhiteSpace(v)));
+            lastDiskTitle = snapshot.Specs[2];
+            lastDiskSub = string.Join("\r\n", new[] { snapshot.DiskNotes, snapshot.StorageHealth.Summary }.Where(v => !string.IsNullOrWhiteSpace(v)));
+            lastGpuTitle = snapshot.GpuSummary;
+            lastGpuSub = "Card đồ họa tích hợp / rời";
+            lastScreenTitle = primaryScreen == null ? "Chưa đọc được" : primaryScreen.Resolution + " · " + primaryScreen.Refresh;
+            lastScreenSub = primaryScreen == null ? "" : primaryScreen.Description;
+            lastBatLevel = snapshot.Battery.Health.HasValue ? (snapshot.Battery.Health.Value >= 85 ? 1 : (snapshot.Battery.Health.Value >= 70 ? 2 : 3)) : 1;
+            lastBatTitle = snapshot.Battery.Health.HasValue ? ("Sức khỏe Pin: " + snapshot.Battery.Health.Value + "%") : FirstLine(snapshot.Battery.Text);
+            lastBatSub = snapshot.Battery.Text;
+            lastDriverErrors = snapshot.DriverIssues.Count;
             copy.Enabled = true;
+            showcase.Enabled = true;
             lastReading = "Cập nhật lúc " + DateTime.Now.ToString("HH:mm:ss");
             status.Text = lastReading;
         }
