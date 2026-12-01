@@ -10,72 +10,60 @@
 <style>
 :root{
   --bg:#020508;
-  --glow1:rgba(12,175,200,.42);
-  --glow2:rgba(10,96,120,.28);
+  --glow1:rgba(12,175,200,.46);
+  --glow2:rgba(10,96,120,.30);
   --accent:#22d3ee;
   --accent-bg:rgba(34,211,238,.22);
-  --accent-glow:rgba(34,211,238,.45);
+  --accent-glow:rgba(34,211,238,.48);
   --glass:rgba(255,255,255,.045);
-  --glass-strong:rgba(255,255,255,.08);
-  --border:rgba(255,255,255,.11);
+  --glass-strong:rgba(255,255,255,.09);
+  --border:rgba(255,255,255,.14);
   --text:#f5f8fc;
-  --muted:rgba(220,232,245,.66);
+  --muted:rgba(224,236,248,.74);
   --green:#1db96b;
-  --amber:#d99018;
   --red:#e04452;
 }
 body.theme-indigo{
-  --glow1:rgba(108,82,230,.46);
-  --glow2:rgba(48,74,196,.28);
-  --accent:#9b87ff;
-  --accent-bg:rgba(108,82,230,.32);
-  --accent-glow:rgba(124,98,245,.5);
+  --glow1:rgba(115,82,240,.48);--glow2:rgba(48,74,196,.30);
+  --accent:#a78bfa;--accent-bg:rgba(124,92,245,.30);--accent-glow:rgba(139,92,246,.52);
 }
 body.theme-amber{
-  --glow1:rgba(224,154,54,.40);
-  --glow2:rgba(145,86,22,.24);
-  --accent:#f5b95b;
-  --accent-bg:rgba(224,154,54,.26);
-  --accent-glow:rgba(245,185,91,.45);
+  --glow1:rgba(230,158,52,.42);--glow2:rgba(145,86,22,.26);
+  --accent:#fbbf24;--accent-bg:rgba(230,158,52,.26);--accent-glow:rgba(251,191,36,.46);
 }
 body.theme-light{
-  --bg:#eef3fa;
-  --glow1:rgba(115,175,255,.35);
-  --glow2:rgba(180,210,255,.32);
-  --accent:#2563eb;
-  --accent-bg:rgba(37,99,235,.16);
-  --accent-glow:rgba(37,99,235,.32);
-  --glass:rgba(255,255,255,.72);
-  --glass-strong:rgba(255,255,255,.92);
-  --border:rgba(15,23,42,.10);
-  --text:#0f172a;
-  --muted:#475569;
+  --bg:#eef3fa;--glow1:rgba(115,175,255,.35);--glow2:rgba(180,210,255,.32);
+  --accent:#2563eb;--accent-bg:rgba(37,99,235,.16);--accent-glow:rgba(37,99,235,.32);
+  --glass:rgba(255,255,255,.78);--glass-strong:rgba(255,255,255,.95);
+  --border:rgba(15,23,42,.12);--text:#0f172a;--muted:#475569;
 }
 *{box-sizing:border-box}
 html,body{
   margin:0;min-height:100vh;color:var(--text);
   font:14px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;
-  background-color:var(--bg);
+  background-color:#03060c;
   background-image:
-    radial-gradient(ellipse 68% 58% at 86% -4%, var(--glow1), transparent 68%),
-    radial-gradient(ellipse 55% 45% at 52% -12%, var(--glow2), transparent 65%);
+    radial-gradient(ellipse 62% 24% at 32% 8%, rgba(16,178,198,.62), transparent 72%),
+    radial-gradient(ellipse 52% 22% at 88% 18%, rgba(108,58,196,.52), transparent 70%),
+    radial-gradient(ellipse 75% 32% at 45% 24%, rgba(24,78,176,.55), transparent 75%),
+    linear-gradient(180deg, #071929 0%, #040914 48%, #020408 100%);
   background-attachment:fixed;
-  transition:background-color .25s,color .25s;
+  transition:background .25s,color .25s;
 }
-.shell{max-width:1240px;margin:0 auto;padding:28px 34px 112px}
+body.theme-light{background:linear-gradient(145deg,#f4f7fc 0%,#e8effa 100%)}
+.shell{max-width:1240px;margin:0 auto;padding:24px 32px 128px}
 
-/* Top bar giống Bản B OLED */
-.topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
-.clock-group{display:flex;align-items:center;gap:18px}
-.clock{font-size:clamp(34px,4vw,46px);font-weight:300;letter-spacing:1px;line-height:1}
+/* Top bar */
+.topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px}
+.clock-group{display:flex;align-items:center;gap:16px}
+.clock{font-size:clamp(32px,3.8vw,44px);font-weight:300;letter-spacing:1px;line-height:1}
 .vdiv{width:1px;height:36px;background:var(--border)}
 .brand-stack{display:flex;flex-direction:column;gap:2px}
-.brand-top{font-size:12px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;color:var(--text);opacity:.9}
+.brand-top{font-size:12px;font-weight:600;letter-spacing:1.3px;text-transform:uppercase;opacity:.92}
 .brand-date{font-size:12px;letter-spacing:.9px;text-transform:uppercase;color:var(--muted)}
-
-.top-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.top-actions{display:flex;flex-wrap:wrap;align-items:center;gap:9px}
 .glass-pill{
-  display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;
+  display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;
   border-radius:999px;border:1px solid var(--border);background:var(--glass);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   color:var(--text);font:600 13px/1 "Be Vietnam Pro",system-ui,sans-serif;
@@ -84,51 +72,106 @@ html,body{
 .glass-pill:hover{background:var(--glass-strong);border-color:var(--accent);box-shadow:0 0 18px var(--accent-glow)}
 .glass-pill.accent{background:var(--accent-bg);border-color:var(--accent)}
 .theme-dots{
-  display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px;
+  display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 12px;
   border-radius:999px;border:1px solid var(--border);background:var(--glass);backdrop-filter:blur(16px);
 }
-.tdot{width:15px;height:15px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;transition:.15s;padding:0}
-.tdot:hover,.tdot.on{transform:scale(1.2);border-color:#fff}
+.tdot{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;transition:.15s;padding:0}
+.tdot:hover,.tdot.on{transform:scale(1.22);border-color:#fff}
 
-/* Hero Machine Title */
-.hero{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:22px}
-.hero-title{
-  margin:0;font-size:clamp(30px,4.2vw,48px);font-weight:400;line-height:1.12;
-  letter-spacing:-.4px;outline:none;
-}
+/* Hero + Status Badges */
+.hero{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:12px}
+.hero-title{margin:0;font-size:clamp(28px,3.8vw,44px);font-weight:400;line-height:1.12;letter-spacing:-.4px;outline:none}
 .status-pill{
-  display:inline-flex;align-items:center;gap:7px;padding:6px 14px;border-radius:999px;
+  display:inline-flex;align-items:center;gap:7px;padding:5px 14px;border-radius:999px;
   background:rgba(29,185,107,.16);border:1px solid rgba(29,185,107,.55);
-  color:#4ade80;font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
-  box-shadow:0 0 20px rgba(29,185,107,.25);
+  color:#4ade80;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;
+  box-shadow:0 0 18px rgba(29,185,107,.24);
 }
 body.theme-light .status-pill{color:#15803d;background:rgba(22,163,74,.14)}
-
-/* 6 Glass Cards (3x2) kiểu Bản B + có thanh chỉ số (progress bar) & thông số đầy đủ */
-.grid-6{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
-.gcard{
-  background:var(--glass);border:1px solid var(--border);border-radius:16px;
-  padding:20px 22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  display:flex;flex-direction:column;justify-content:space-between;min-height:154px;
-  transition:.18s;
+.mini-badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.mbadge{
+  padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;
+  background:var(--glass);border:1px solid var(--border);color:var(--muted);backdrop-filter:blur(12px);
 }
-.gcard:hover{border-color:rgba(255,255,255,.22);background:var(--glass-strong)}
-.gcard-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.gcard-cap{font-size:13px;font-weight:600;color:var(--muted);letter-spacing:.3px}
-.gcard-tag{font-size:11.5px;font-weight:700;color:var(--accent);opacity:.95}
-.gcard-val{font-size:clamp(22px,2.3vw,30px);font-weight:600;line-height:1.2;margin:8px 0 4px;word-break:break-word}
-.gcard-sub{font-size:12.5px;color:var(--muted);line-height:1.45}
-.bar{height:6px;border-radius:999px;background:rgba(128,145,175,.22);overflow:hidden;margin:10px 0 6px}
-.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),#60a5fa);width:0%;transition:width .55s ease}
+.mbadge strong{color:var(--text)}
 
-/* Secondary Glass Panels */
+/* 6 LIQUID GLASS CARDS — ĐÚNG CHẤT KÍNH BÓNG ÁNH KIM + HẮT SÁNG ĐÁY KIỂU DISNEY+ */
+.grid-6{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.gcard{
+  position:relative;overflow:hidden;border-radius:18px;padding:18px 20px;min-height:168px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  border:1px solid rgba(255,255,255,.22);
+  backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.38), 0 12px 32px rgba(0,0,0,.42);
+  transition:transform .18s, box-shadow .18s;
+}
+.gcard:hover{transform:translateY(-2px)}
+/* Vệt phản quang kính sáng cong ở mép trên giống thẻ Disney+ */
+.gcard::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:56%;pointer-events:none;
+  background:linear-gradient(180deg, rgba(255,255,255,.20) 0%, rgba(255,255,255,.05) 55%, transparent 100%);
+  border-radius:18px 18px 50% 50% / 18px 18px 22px 22px;
+}
+/* 6 tông hắt sáng từ đáy thẻ lên */
+.gcard.c-violet{
+  background:linear-gradient(180deg, rgba(72,62,102,.52) 0%, rgba(36,24,72,.78) 52%, rgba(139,76,246,.86) 100%);
+  border-color:rgba(182,148,255,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.42), 0 10px 32px rgba(124,58,237,.28);
+}
+.gcard.c-blue{
+  background:linear-gradient(180deg, rgba(56,76,112,.52) 0%, rgba(20,38,84,.80) 52%, rgba(45,108,238,.86) 100%);
+  border-color:rgba(130,178,255,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.42), 0 10px 32px rgba(37,99,235,.26);
+}
+.gcard.c-disney{
+  background:linear-gradient(180deg, rgba(112,136,150,.58) 0%, rgba(16,96,124,.84) 50%, rgba(20,218,232,.92) 100%);
+  border-color:rgba(135,246,255,.72);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.60), 0 0 34px rgba(20,218,232,.40);
+}
+.gcard.c-teal{
+  background:linear-gradient(180deg, rgba(58,86,98,.52) 0%, rgba(16,52,68,.80) 52%, rgba(14,165,192,.85) 100%);
+  border-color:rgba(103,232,249,.42);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.40), 0 10px 30px rgba(14,165,192,.25);
+}
+.gcard.c-coral{
+  background:linear-gradient(180deg, rgba(96,64,78,.52) 0%, rgba(62,24,42,.80) 52%, rgba(225,74,106,.86) 100%);
+  border-color:rgba(253,164,175,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.40), 0 10px 30px rgba(225,74,106,.26);
+}
+.gcard.c-emerald{
+  background:linear-gradient(180deg, rgba(54,84,74,.52) 0%, rgba(16,52,42,.80) 52%, rgba(22,176,112,.85) 100%);
+  border-color:rgba(110,231,183,.45);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.40), 0 10px 30px rgba(16,185,129,.25);
+}
+body.theme-light .gcard{color:#fff}
+body.theme-light .gcard .gcard-cap,
+body.theme-light .gcard .gcard-sub,
+body.theme-light .gcard .gcard-tag{color:rgba(255,255,255,.9)}
+
+.gcard-top,.gcard-mid,.gcard-bot{position:relative;z-index:1}
+.gcard-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.gcard-cap{font-size:12.5px;font-weight:700;letter-spacing:.3px;color:rgba(255,255,255,.86)}
+.gcard-tag{font-size:11.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.22);padding:3px 9px;border-radius:999px}
+.gcard-mid{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 4px}
+.gcard-val{font-size:clamp(22px,2.2vw,30px);font-weight:700;line-height:1.18;color:#fff;word-break:break-word}
+.gcard-ico{
+  width:42px;height:42px;border-radius:12px;flex-shrink:0;
+  background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26);
+  display:flex;align-items:center;justify-content:center;color:#fff;
+}
+.gcard-sub{font-size:12.5px;color:rgba(245,250,255,.88);line-height:1.42}
+.bar{height:6px;border-radius:999px;background:rgba(0,0,0,.28);overflow:hidden;margin:8px 0 6px}
+.bar-fill{height:100%;border-radius:999px;background:#fff;width:0%;transition:width .55s ease;box-shadow:0 0 10px rgba(255,255,255,.75)}
+
+/* Vòng tròn Pin 100% phát sáng */
+.ring-wrap{position:relative;width:64px;height:64px;flex-shrink:0}
+.ring-wrap svg{width:64px;height:64px;transform:rotate(-90deg)}
+.ring-bg{fill:none;stroke:rgba(0,0,0,.28);stroke-width:6}
+.ring-fg{fill:none;stroke:#fff;stroke-width:6;stroke-linecap:round;stroke-dasharray:163.36;stroke-dashoffset:163.36;transition:stroke-dashoffset .7s ease;filter:drop-shadow(0 0 6px rgba(255,255,255,.85))}
+.ring-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff}
+
+/* Secondary Panels */
 .panel{display:none}
 .panel.active{display:block}
 .box{
   background:var(--glass);border:1px solid var(--border);border-radius:16px;
-  padding:20px 22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);margin-bottom:16px;
+  padding:18px 22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);margin-bottom:16px;
 }
-.sec-h{margin:18px 0 10px;font-size:14px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+.sec-h{margin:16px 0 10px;font-size:13.5px;font-weight:700;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
 .row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
 .btn{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;padding:0 15px;
@@ -139,8 +182,7 @@ body.theme-light .status-pill{color:#15803d;background:rgba(22,163,74,.14)}
 .btn.accent{background:var(--accent-bg);border-color:var(--accent)}
 .btn.green{background:rgba(29,185,107,.24);border-color:#22c55e;color:#fff}
 .btn.red{background:rgba(224,68,82,.24);border-color:#f87171;color:#fff}
-body.theme-light .btn.green{color:#14532d}
-body.theme-light .btn.red{color:#7f1d1d}
+body.theme-light .btn.green{color:#14532d}body.theme-light .btn.red{color:#7f1d1d}
 .btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none}
 .cmd-inline{
   font:13px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;color:#5eead4;
@@ -171,18 +213,20 @@ video.cam.mirror{transform:scaleX(-1)}
 }
 .m-box.hit{background:rgba(29,185,107,.28);border-color:#22c55e;color:var(--text)}
 
-/* Floating Bottom Glass Capsule Dock — chữ ký của Bản B! */
+/* Floating Dock + Bottom Fade chống đè chữ */
 .dock-wrap{
-  position:fixed;left:0;right:0;bottom:18px;z-index:900;
-  display:flex;justify-content:center;padding:0 12px;pointer-events:none;
+  position:fixed;left:0;right:0;bottom:0;z-index:900;
+  display:flex;justify-content:center;padding:24px 12px 18px;pointer-events:none;
+  background:linear-gradient(180deg, transparent 0%, rgba(2,5,8,.88) 65%, rgba(2,5,8,.98) 100%);
 }
+body.theme-light .dock-wrap{background:linear-gradient(180deg, transparent 0%, rgba(238,243,250,.92) 70%)}
 .dock{
   pointer-events:auto;display:flex;align-items:center;gap:4px;padding:6px;
-  border-radius:999px;background:rgba(12,16,24,.78);border:1px solid var(--border);
+  border-radius:999px;background:rgba(14,20,30,.82);border:1px solid rgba(255,255,255,.16);
   backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);
-  box-shadow:0 12px 40px rgba(0,0,0,.55);max-width:100%;overflow-x:auto;
+  box-shadow:0 12px 36px rgba(0,0,0,.6);max-width:100%;overflow-x:auto;
 }
-body.theme-light .dock{background:rgba(255,255,255,.82);box-shadow:0 10px 30px rgba(15,23,42,.12)}
+body.theme-light .dock{background:rgba(255,255,255,.88);border-color:rgba(15,23,42,.12);box-shadow:0 10px 30px rgba(15,23,42,.14)}
 .dock-btn{
   border:1px solid transparent;background:transparent;color:var(--muted);
   padding:9px 16px;border-radius:999px;font:600 13px/1 "Be Vietnam Pro",system-ui,sans-serif;
@@ -190,20 +234,20 @@ body.theme-light .dock{background:rgba(255,255,255,.82);box-shadow:0 10px 30px r
 }
 .dock-btn:hover{color:var(--text)}
 .dock-btn.active{
-  color:var(--text);background:var(--accent-bg);border-color:var(--accent);
-  box-shadow:0 0 18px var(--accent-glow);
+  color:#fff;background:linear-gradient(180deg, rgba(112,136,150,.5), rgba(20,200,220,.82));
+  border-color:rgba(145,246,255,.7);box-shadow:0 0 18px rgba(20,218,232,.42);
 }
 
-/* Toast notification */
+/* Toast */
 .toast{
   position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-80px);z-index:9999;
-  background:rgba(14,20,30,.92);border:1px solid var(--accent);color:#fff;
+  background:rgba(14,20,30,.94);border:1px solid var(--accent);color:#fff;
   padding:10px 18px;border-radius:999px;font-size:13px;font-weight:600;
   box-shadow:0 8px 30px rgba(0,0,0,.45);transition:.25s;pointer-events:none;
 }
 .toast.show{transform:translateX(-50%) translateY(0)}
 
-/* Fullscreen Overlays */
+/* Overlays */
 .overlay{position:fixed;inset:0;z-index:9999;display:none;cursor:pointer;user-select:none}
 .overlay.open{display:block}
 .overlay-hud{
@@ -214,14 +258,11 @@ body.theme-light .dock{background:rgba(255,255,255,.82);box-shadow:0 10px 30px r
 .t-cell{border:1px solid #1b2436}
 .t-cell.on{background:var(--green)}
 
-/* Trình chiếu (Fullscreen Studio Mode) */
 body.showcase-mode .below-fold,
 body.showcase-mode .dock-wrap{display:none}
-body.showcase-mode .shell{
-  min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:34px 48px;
-}
+body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:30px 44px}
 
-@media (max-width:960px){.grid-6{grid-template-columns:repeat(2,1fr)}.shell{padding:18px 16px 104px}}
+@media (max-width:960px){.grid-6{grid-template-columns:repeat(2,1fr)}.shell{padding:18px 16px 120px}}
 @media (max-width:600px){.grid-6{grid-template-columns:1fr}}
 </style>
 </head>
@@ -229,7 +270,6 @@ body.showcase-mode .shell{
 <div class="toast" id="toast">Đã sao chép!</div>
 
 <div class="shell">
-  <!-- TOP BAR: ĐỒNG HỒ LIVE + THƯƠNG HIỆU + NÚT KÍNH MỜ -->
   <header class="topbar">
     <div class="clock-group">
       <div class="clock" id="liveClock">--:--</div>
@@ -252,62 +292,97 @@ body.showcase-mode .shell{
     </div>
   </header>
 
-  <!-- 1. TỔNG QUAN (BẢN B + THANH CHỈ SỐ ĐẦY ĐỦ) -->
+  <!-- 1. TỔNG QUAN -->
   <section class="panel active" id="panel-overview">
     <div class="hero">
       <h1 class="hero-title" id="devName" contenteditable="true" title="Bấm vào để sửa tên máy khi quay clip">Đang nhận diện máy…</h1>
-      <span class="status-pill" id="heroBadge">✓ ĐÃ KIỂM ĐỊNH · ONLINE</span>
+      <span class="status-pill" id="heroBadge">✓ ĐÃ KIỂM ĐỊNH · SẴN SÀNG</span>
     </div>
 
+    <!-- DẢI THÔNG TIN CHI TIẾT NHANH -->
+    <div class="mini-badges" id="miniBadges"></div>
+
+    <!-- 6 THẺ LIQUID GLASS: CPU · RAM · Ổ CỨNG / MÀN HÌNH · PIN · GPU -->
     <div class="grid-6">
-      <div class="gcard">
-        <div class="gcard-head"><span class="gcard-cap">CPU</span><span class="gcard-tag" id="tagArch">—</span></div>
-        <div class="gcard-val" id="hwCpu">—</div>
-        <div class="bar"><div class="bar-fill" id="barCpu"></div></div>
-        <div class="gcard-sub" id="hwCpuSub">Đang đọc kiến trúc &amp; luồng xử lý…</div>
+      <div class="gcard c-violet">
+        <div class="gcard-top"><span class="gcard-cap">CPU</span><span class="gcard-tag" id="tagArch">—</span></div>
+        <div class="gcard-mid">
+          <div class="gcard-val" id="hwCpu">—</div>
+          <div class="gcard-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg></div>
+        </div>
+        <div class="gcard-bot">
+          <div class="bar"><div class="bar-fill" id="barCpu"></div></div>
+          <div class="gcard-sub" id="hwCpuSub">Đang đọc hệ điều hành &amp; kiến trúc…</div>
+        </div>
       </div>
 
-      <div class="gcard">
-        <div class="gcard-head"><span class="gcard-cap">RAM</span><span class="gcard-tag">Bộ nhớ</span></div>
-        <div class="gcard-val" id="hwRam">—</div>
-        <div class="bar"><div class="bar-fill" id="barRam"></div></div>
-        <div class="gcard-sub" id="hwRamSub">Đang đọc bộ nhớ hệ thống…</div>
+      <div class="gcard c-blue">
+        <div class="gcard-top"><span class="gcard-cap">RAM</span><span class="gcard-tag">Bộ nhớ</span></div>
+        <div class="gcard-mid">
+          <div class="gcard-val" id="hwRam">—</div>
+          <div class="gcard-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10v4M10 10v4M14 10v4M18 10v4"/></svg></div>
+        </div>
+        <div class="gcard-bot">
+          <div class="bar"><div class="bar-fill" id="barRam"></div></div>
+          <div class="gcard-sub" id="hwRamSub">Đang đọc bộ nhớ…</div>
+        </div>
       </div>
 
-      <div class="gcard">
-        <div class="gcard-head"><span class="gcard-cap">Pin &amp; Nguồn</span><span class="gcard-tag" id="tagBat">—</span></div>
-        <div class="gcard-val" id="hwBat">—</div>
-        <div class="bar"><div class="bar-fill" id="barBat"></div></div>
-        <div class="gcard-sub" id="hwBatSub">Đang đọc trạng thái pin…</div>
+      <div class="gcard c-teal">
+        <div class="gcard-top"><span class="gcard-cap">Ổ CỨNG</span><span class="gcard-tag" id="tagDisk">SMART</span></div>
+        <div class="gcard-mid">
+          <div class="gcard-val" id="hwDisk">SSD / NVMe</div>
+          <div class="gcard-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></div>
+        </div>
+        <div class="gcard-bot">
+          <div class="bar"><div class="bar-fill" style="width:100%"></div></div>
+          <div class="gcard-sub" id="hwDiskSub">Đọc tổng/trống &amp; sức khỏe SMART bằng WinDesk / Check MacBook</div>
+        </div>
       </div>
 
-      <div class="gcard">
-        <div class="gcard-head"><span class="gcard-cap">GPU</span><span class="gcard-tag">Đồ họa</span></div>
-        <div class="gcard-val" id="hwGpu">—</div>
-        <div class="bar"><div class="bar-fill" style="width:100%"></div></div>
-        <div class="gcard-sub" id="hwGpuSub">Đọc trực tiếp qua WebGL Renderer</div>
+      <div class="gcard c-coral">
+        <div class="gcard-top"><span class="gcard-cap">MÀN HÌNH</span><span class="gcard-tag" id="tagDpr">—</span></div>
+        <div class="gcard-mid">
+          <div class="gcard-val" id="hwScr">—</div>
+          <div class="gcard-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+        </div>
+        <div class="gcard-bot">
+          <div class="bar"><div class="bar-fill" id="barScr"></div></div>
+          <div class="gcard-sub" id="hwScrSub">Đang đo khung hình &amp; độ phân giải…</div>
+        </div>
       </div>
 
-      <div class="gcard">
-        <div class="gcard-head"><span class="gcard-cap">Màn hình</span><span class="gcard-tag" id="tagDpr">—</span></div>
-        <div class="gcard-val" id="hwScr">—</div>
-        <div class="bar"><div class="bar-fill" id="barScr"></div></div>
-        <div class="gcard-sub" id="hwScrSub">Đang đo tần số quét thực tế…</div>
+      <div class="gcard c-disney">
+        <div class="gcard-top"><span class="gcard-cap">PIN</span><span class="gcard-tag" id="tagBat">—</span></div>
+        <div class="gcard-mid">
+          <div class="gcard-val" id="hwBat">—</div>
+          <div class="ring-wrap">
+            <svg viewBox="0 0 60 60"><circle class="ring-bg" cx="30" cy="30" r="26"/><circle class="ring-fg" id="batRing" cx="30" cy="30" r="26"/></svg>
+            <div class="ring-txt" id="batRingTxt">—</div>
+          </div>
+        </div>
+        <div class="gcard-bot">
+          <div class="gcard-sub" id="hwBatSub">Đang kiểm tra trạng thái pin…</div>
+        </div>
       </div>
 
-      <div class="gcard">
-        <div class="gcard-head"><span class="gcard-cap">Mạng &amp; Thiết bị</span><span class="gcard-tag" id="tagNet">—</span></div>
-        <div class="gcard-val" id="hwMedia">—</div>
-        <div class="bar"><div class="bar-fill" id="barNet"></div></div>
-        <div class="gcard-sub" id="hwNetSub">Đang kiểm tra kết nối &amp; thiết bị…</div>
+      <div class="gcard c-emerald">
+        <div class="gcard-top"><span class="gcard-cap">GPU</span><span class="gcard-tag">Đồ họa</span></div>
+        <div class="gcard-mid">
+          <div class="gcard-val" id="hwGpu">—</div>
+          <div class="gcard-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/></svg></div>
+        </div>
+        <div class="gcard-bot">
+          <div class="bar"><div class="bar-fill" style="width:100%"></div></div>
+          <div class="gcard-sub" id="hwGpuSub">Đang nhận diện card đồ họa…</div>
+        </div>
       </div>
     </div>
 
-    <!-- PHẦN MỞ RỘNG DƯỚI NẾP GẤP (ẨN KHI BẬT TRÌNH CHIẾU) -->
     <div class="below-fold">
       <div class="box" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px">
         <div>
-          <div style="font-weight:700;font-size:15px" id="deepTitle">Soi sâu phần cứng Windows (WinDesk 3.5.0)</div>
+          <div style="font-weight:700;font-size:15px" id="deepTitle">Soi sâu phần cứng Windows (WinDesk 3.6.1)</div>
           <div style="color:var(--muted);font-size:13px;margin-top:2px" id="deepSub">Bấm Copy lệnh -> nhấn Win + R -> Ctrl + V -> Enter để soi CPU đời/năm, khe RAM trống, SSD SMART, Pin chai &amp; xuất ảnh phiếu Zalo:</div>
         </div>
         <div class="row">
@@ -430,14 +505,14 @@ body.showcase-mode .shell{
   <section class="panel" id="panel-deep">
     <div class="sec-h">Kiểm tra chuyên sâu MacBook (MDM · Bypass /etc/hosts · Kernel Panic · Công suất sạc · Pin)</div>
     <div class="box">
-      <p style="margin:0 0 12px;color:var(--muted)">Mở <strong>Terminal</strong> trên MacBook (<code>Cmd + Space</code> -> gõ <code>terminal</code>) rồi dán 1 dòng này — 2 giây ra đầy đủ phiếu kiểm định &amp; nút Copy báo giá Zalo:</p>
+      <p style="margin:0 0 12px;color:var(--muted)">Mở <strong>Terminal</strong> trên MacBook (<code>Cmd + Space</code> -> gõ <code>terminal</code>) rồi dán 1 dòng này — 2 giây ra đầy đủ phiếu kiểm định Liquid Glass &amp; nút Copy báo giá Zalo:</p>
       <div class="row">
         <code class="cmd-inline" id="macCmd">curl -sL https://laptop.hoangphat360.vn/mac.sh | bash</code>
         <button class="btn accent" id="copyMacBtn" type="button">Copy lệnh MacBook</button>
       </div>
     </div>
 
-    <div class="sec-h">Ứng dụng WinDesk 3.5.0 cho Windows (CPU Đời/Năm · Khe RAM · SSD SMART · Xuất ảnh phiếu Zalo)</div>
+    <div class="sec-h">Ứng dụng WinDesk 3.6.1 cho Windows (CPU Đời/Năm · Khe RAM · SSD SMART · Xuất ảnh phiếu Zalo)</div>
     <div class="box">
       <div class="row" style="margin-bottom:12px">
         <a class="btn accent" href="./WinDesk.zip" download>Tải bản nén WinDesk (.zip)</a>
@@ -473,38 +548,28 @@ body.showcase-mode .shell{
 </div>
 
 <script>
-// Toast helper
 let toastTimer = 0;
 function showToast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
 }
 async function copyText(txt, okMsg) {
   try { await navigator.clipboard.writeText(txt); showToast(okMsg); }
   catch (e) { alert('Copy thủ công:\n' + txt); }
 }
 
-// Live clock & Vietnamese date
 const vnDays = ['CHỦ NHẬT','THỨ HAI','THỨ BA','THỨ TƯ','THỨ NĂM','THỨ SÁU','THỨ BẢY'];
 function updateClock() {
   const d = new Date();
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  document.getElementById('liveClock').textContent = hh + ':' + mm;
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mo = String(d.getMonth() + 1).padStart(2, '0');
-  document.getElementById('liveDate').textContent = vnDays[d.getDay()] + ' · ' + dd + ' THÁNG ' + mo;
+  document.getElementById('liveClock').textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  document.getElementById('liveDate').textContent = vnDays[d.getDay()] + ' · ' + String(d.getDate()).padStart(2,'0') + ' THÁNG ' + String(d.getMonth()+1).padStart(2,'0');
 }
-updateClock();
-setInterval(updateClock, 15000);
+updateClock(); setInterval(updateClock, 15000);
 
-// Theme switcher (Teal OLED / Indigo / Amber / Pearl Light)
 document.querySelectorAll('.tdot').forEach(btn => {
   btn.onclick = () => {
-    document.body.classList.remove('theme-indigo', 'theme-amber', 'theme-light');
+    document.body.classList.remove('theme-indigo','theme-amber','theme-light');
     if (btn.dataset.theme) document.body.classList.add(btn.dataset.theme);
     document.querySelectorAll('.tdot').forEach(b => b.classList.remove('on'));
     btn.classList.add('on');
@@ -513,13 +578,9 @@ document.querySelectorAll('.tdot').forEach(btn => {
 });
 try {
   const saved = localStorage.getItem('hp360_theme');
-  if (saved) {
-    const tbtn = document.querySelector('.tdot[data-theme="' + saved + '"]');
-    if (tbtn) tbtn.click();
-  }
+  if (saved) { const tbtn = document.querySelector('.tdot[data-theme="' + saved + '"]'); if (tbtn) tbtn.click(); }
 } catch (e) {}
 
-// Dock navigation
 function openPanel(name) {
   document.querySelectorAll('#dock .dock-btn').forEach(b => b.classList.toggle('active', b.dataset.panel === name));
   document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
@@ -527,26 +588,19 @@ function openPanel(name) {
 }
 document.querySelectorAll('#dock .dock-btn').forEach(b => b.onclick = () => openPanel(b.dataset.panel));
 
-// Showcase Mode (Trình chiếu — phóng lớn Bản B thuần khiết, ẩn phần dưới & dock)
 function toggleShowcase() {
   const on = document.body.classList.toggle('showcase-mode');
   document.getElementById('showcaseBtn').textContent = on ? 'Thoát (Esc)' : 'Trình chiếu';
-  if (on) {
-    openPanel('overview');
-    if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-  } else {
-    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-  }
+  if (on) { openPanel('overview'); if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
+  else { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
 }
 document.getElementById('showcaseBtn').onclick = toggleShowcase;
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && document.body.classList.contains('showcase-mode')) {
-    document.body.classList.remove('showcase-mode');
-    document.getElementById('showcaseBtn').textContent = 'Trình chiếu';
+    document.body.classList.remove('showcase-mode'); document.getElementById('showcaseBtn').textContent = 'Trình chiếu';
   }
 });
 
-// Copy buttons
 let summaryReport = '';
 function copySalesPost() {
   const checks = Array.from(document.querySelectorAll('#checkRow button')).map(b => b.textContent).join(' · ');
@@ -569,7 +623,6 @@ document.getElementById('copyDeepBtn').onclick = () => copyText(document.getElem
 document.getElementById('copyMacBtn').onclick = () => copyText(document.getElementById('macCmd').textContent, 'Đã sao chép lệnh Check MacBook (dán vào Terminal)!');
 document.getElementById('copyWinBtn').onclick = () => copyText(document.getElementById('winCmd').textContent, 'Đã sao chép lệnh WinDesk (nhấn Win + R rồi Ctrl + V)!');
 
-// Hardware detection
 function detectGpu() {
   try {
     const c = document.createElement('canvas');
@@ -586,6 +639,16 @@ function detectGpu() {
   } catch (e) { return { name: 'Chưa đọc được', vendor: '' }; }
 }
 
+function setBatRing(pct) {
+  const circ = 163.36;
+  const fg = document.getElementById('batRing');
+  const txt = document.getElementById('batRingTxt');
+  if (pct == null || isNaN(pct)) { fg.style.strokeDashoffset = circ; txt.textContent = 'N/A'; return; }
+  const clamped = Math.max(0, Math.min(100, pct));
+  fg.style.strokeDashoffset = circ * (1 - clamped / 100);
+  txt.textContent = clamped + '%';
+}
+
 async function readAllSystemInfo() {
   const ua = navigator.userAgent;
   const isMac = /Mac/i.test(ua);
@@ -595,23 +658,22 @@ async function readAllSystemInfo() {
   const phyH = Math.round(screen.height * dpr);
   const gpu = detectGpu();
 
-  // Smart OS Adaptation
   if (isMac) {
     const cta = document.getElementById('topCtaBtn');
     cta.textContent = 'Check MacBook (MDM)';
-    cta.removeAttribute('download');
-    cta.href = '#';
+    cta.removeAttribute('download'); cta.href = '#';
     cta.onclick = e => { e.preventDefault(); openPanel('deep'); };
     document.getElementById('deepTitle').textContent = 'Soi sâu MacBook (MDM · Bypass /etc/hosts · Kernel Panic · Công suất sạc · Pin)';
     document.getElementById('deepSub').textContent = 'Bấm Copy lệnh -> mở Terminal (Cmd + Space -> terminal) -> Cmd + V -> Enter:';
     document.getElementById('deepCmd').textContent = 'curl -sL https://laptop.hoangphat360.vn/mac.sh | bash';
   }
 
-  let osLabel = isMac ? 'MacBook' : (/Windows/i.test(ua) ? 'Windows PC' : 'Thiết bị');
-  let archLabel = /ARM|Apple/i.test(gpu.name) ? 'Apple Silicon' : 'x64 64-bit';
+  let osLabel = isMac ? 'macOS' : (/Windows/i.test(ua) ? 'Windows' : 'Thiết bị');
+  let archLabel = /ARM|Apple/i.test(gpu.name) ? 'ARM 64-bit' : 'x64 64-bit';
   if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
     try {
-      const hi = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness', 'platform']);
+      const hi = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness', 'platform', 'platformVersion']);
+      if (hi.platform) osLabel = hi.platform + (hi.platformVersion ? ' (' + hi.platformVersion.split('.')[0] + ')' : '');
       if (hi.architecture) archLabel = hi.architecture.toUpperCase() + (hi.bitness ? ' ' + hi.bitness + '-bit' : '');
     } catch (e) {}
   }
@@ -622,20 +684,22 @@ async function readAllSystemInfo() {
   document.getElementById('tagArch').textContent = archLabel;
   document.getElementById('hwCpu').textContent = cores ? (cores + ' luồng') : '—';
   document.getElementById('barCpu').style.width = Math.min(100, Math.max(20, (cores / 16) * 100)) + '%';
-  document.getElementById('hwCpuSub').textContent = osLabel + ' · Kiến trúc ' + archLabel;
+  document.getElementById('hwCpuSub').textContent = osLabel + ' · Kiến trúc ' + archLabel + ' · Ngôn ngữ: ' + (navigator.language || 'vi');
 
   // RAM
   const mem = navigator.deviceMemory;
   document.getElementById('hwRam').textContent = mem ? ('≥ ' + mem + ' GB') : 'Trình duyệt ẩn';
   document.getElementById('barRam').style.width = mem ? Math.min(100, Math.round((mem / 32) * 100)) + '%' : '35%';
-  document.getElementById('hwRamSub').textContent = isMac ? 'Xem dung lượng RAM chuẩn bằng lệnh Check MacBook' : 'Xem khe trống & nâng cấp tối đa bằng app WinDesk';
+  document.getElementById('hwRamSub').textContent = isMac ? 'Xem dung lượng & loại RAM chuẩn bằng lệnh Check MacBook' : 'Xem khe trống & nâng cấp tối đa bằng app WinDesk';
 
   // GPU
   document.getElementById('hwGpu').textContent = gpu.name;
-  document.getElementById('hwGpuSub').textContent = gpu.vendor ? ('Hãng: ' + gpu.vendor) : 'Đọc trực tiếp qua WebGL';
+  document.getElementById('hwDisk').textContent = isMac ? 'Apple SSD (NVMe)' : 'Ổ hệ thống (SSD)';
+  document.getElementById('hwDiskSub').textContent = isMac ? 'Chạy lệnh Check MacBook để đọc Tổng/Trống & SMART Verified' : 'Chạy WinDesk để đọc Tổng/Trống, Nâng cấp & sức khỏe SMART';
+  document.getElementById('hwGpuSub').textContent = gpu.vendor ? ('Hãng: ' + gpu.vendor + ' · Tăng tốc phần cứng WebGL') : 'Đọc trực tiếp qua WebGL';
 
   // Battery
-  let batText = 'Trình duyệt ẩn';
+  let batText = 'Trình duyệt ẩn', batShort = 'N/A';
   if (navigator.getBattery) {
     try {
       const b = await navigator.getBattery();
@@ -643,25 +707,24 @@ async function readAllSystemInfo() {
       const chg = b.charging ? 'Đang cắm sạc' : 'Đang dùng pin';
       document.getElementById('hwBat').textContent = pct + '%';
       document.getElementById('tagBat').textContent = chg;
-      document.getElementById('barBat').style.width = pct + '%';
-      document.getElementById('hwBatSub').textContent = isMac ? 'Soi số lần sạc & độ chai pin ở mục MDM / WinDesk' : 'Soi độ chai pin (%) & số lần sạc trên WinDesk';
-      batText = pct + '% (' + chg + ')';
-    } catch (e) {}
+      setBatRing(pct);
+      document.getElementById('hwBatSub').textContent = isMac ? 'Soi số lần sạc (Cycle) & độ chai pin trong Check MacBook' : 'Soi độ chai pin (%) & số lần sạc trên app WinDesk';
+      batText = pct + '% (' + chg + ')'; batShort = pct + '% · ' + chg;
+    } catch (e) { setBatRing(null); }
   } else {
     document.getElementById('hwBat').textContent = 'N/A';
     document.getElementById('tagBat').textContent = 'Safari ẩn';
-    document.getElementById('barBat').style.width = '0%';
+    setBatRing(null);
     document.getElementById('hwBatSub').textContent = 'Mở Chrome/Cốc Cốc hoặc chạy lệnh Check MacBook';
   }
 
   // Network & Media
   const online = navigator.onLine;
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  document.getElementById('tagNet').textContent = online ? 'Online' : 'Offline';
-  document.getElementById('barNet').style.width = online ? '100%' : '15%';
+
   document.getElementById('heroBadge').textContent = online ? '✓ ĐÃ KIỂM ĐỊNH · SẴN SÀNG' : 'CHẾ ĐỘ NGOẠI TUYẾN';
   const netExtra = conn ? ((conn.effectiveType ? conn.effectiveType.toUpperCase() : 'Wi-Fi') + (conn.downlink ? ' · ~' + conn.downlink + ' Mbps' : '') + (conn.rtt ? ' · Ping ' + conn.rtt + 'ms' : '')) : 'Kết nối mạng ổn định';
-  document.getElementById('hwNetSub').textContent = netExtra;
+
 
   let mediaSummary = 'Đã sẵn sàng';
   if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
@@ -673,9 +736,9 @@ async function readAllSystemInfo() {
       mediaSummary = cams + ' Cam · ' + mics + ' Mic · ' + spks + ' Loa';
     } catch (e) {}
   }
-  document.getElementById('hwMedia').textContent = mediaSummary;
 
-  // Screen Hz
+
+  // Screen Hz + Mini Badges
   let frames = 0, start = performance.now();
   function tick(now) {
     frames++;
@@ -684,13 +747,21 @@ async function readAllSystemInfo() {
       document.getElementById('hwScr').textContent = '~' + hz + ' Hz';
       document.getElementById('tagDpr').textContent = 'DPI ' + dpr.toFixed(2) + 'x';
       document.getElementById('barScr').style.width = Math.min(100, Math.round((hz / 144) * 100)) + '%';
-      document.getElementById('hwScrSub').textContent = 'Thực tế ~' + phyW + ' × ' + phyH + ' px · ' + (screen.colorDepth || 24) + '-bit';
+      document.getElementById('hwScrSub').textContent = screen.width + '×' + screen.height + ' CSS · Thực tế ~' + phyW + '×' + phyH + ' px · ' + (screen.colorDepth || 24) + '-bit';
+
+      const mBox = document.getElementById('miniBadges');
+      mBox.innerHTML = [
+        'Hệ điều hành: <strong>' + osLabel + '</strong>',
+        'Thiết bị: <strong>' + mediaSummary + '</strong>',
+        'Mạng: <strong>' + (online ? 'Online' : 'Offline') + ' · ' + netExtra + '</strong>',
+        'Pin: <strong>' + batShort + '</strong>'
+      ].map(s => '<span class="mbadge">' + s + '</span>').join('');
 
       summaryReport = [
-        '• CPU: ' + (cores ? cores + ' luồng' : 'N/A') + ' (' + archLabel + ')',
+        '• CPU: ' + (cores ? cores + ' luồng' : 'N/A') + ' (' + osLabel + ' · ' + archLabel + ')',
         '• RAM: ' + (mem ? '≥ ' + mem + ' GB' : 'N/A') + ' | GPU: ' + gpu.name,
-        '• Màn hình: ~' + phyW + '×' + phyH + ' px · ~' + hz + ' Hz',
-        '• Pin: ' + batText + ' | Thiết bị: ' + mediaSummary
+        '• Màn hình: ~' + phyW + '×' + phyH + ' px · ~' + hz + ' Hz · DPI ' + dpr.toFixed(2) + 'x',
+        '• Pin: ' + batText + ' | Thiết bị: ' + mediaSummary + ' | Mạng: ' + netExtra
       ].join('\n');
       return;
     }
@@ -714,20 +785,12 @@ const screenModes = [
 let scrIdx = 0, scrHudVisible = true;
 const scrOverlay = document.getElementById('screenOverlay'), scrHud = document.getElementById('screenHud');
 function renderScreenMode() {
-  const m = screenModes[scrIdx];
-  scrOverlay.style.background = m.bg;
+  const m = screenModes[scrIdx]; scrOverlay.style.background = m.bg;
   scrHud.style.display = scrHudVisible ? 'block' : 'none';
   scrHud.innerHTML = '<strong>' + m.name + '</strong><br><span style="opacity:.8">Click / Space: màu tiếp · H: ẩn chữ · Esc: thoát</span>';
 }
-function openScreenTest(i) {
-  scrIdx = i || 0; scrHudVisible = true; renderScreenMode();
-  scrOverlay.classList.add('open');
-  if (scrOverlay.requestFullscreen) scrOverlay.requestFullscreen().catch(() => {});
-}
-function closeScreenTest() {
-  scrOverlay.classList.remove('open');
-  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-}
+function openScreenTest(i) { scrIdx = i || 0; scrHudVisible = true; renderScreenMode(); scrOverlay.classList.add('open'); if (scrOverlay.requestFullscreen) scrOverlay.requestFullscreen().catch(() => {}); }
+function closeScreenTest() { scrOverlay.classList.remove('open'); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
 document.getElementById('startScreenBtn').onclick = () => openScreenTest(0);
 document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => openScreenTest(parseInt(b.dataset.color, 10)));
 scrOverlay.onclick = () => { if (scrIdx + 1 >= screenModes.length) closeScreenTest(); else { scrIdx++; renderScreenMode(); } };
@@ -749,8 +812,7 @@ function buildKeyboard() {
       ? [['ControlLeft','Control',1.3],['AltLeft','Option',1.3],['MetaLeft','⌘ Cmd',1.5],['Space','Space',5.4],['MetaRight','⌘ Cmd',1.5],['AltRight','Option',1.3],['ArrowLeft','←',1],['ArrowDown','↓',1],['ArrowRight','→',1]]
       : [['ControlLeft','Ctrl',1.4],['MetaLeft','Win',1.2],['AltLeft','Alt',1.2],['Space','Space',5.6],['AltRight','Alt',1.2],['ControlRight','Ctrl',1.4],['ArrowLeft','←',1],['ArrowDown','↓',1],['ArrowRight','→',1]]
   ];
-  const board = document.getElementById('kbBoard');
-  board.innerHTML = ''; kbEls.clear();
+  const board = document.getElementById('kbBoard'); board.innerHTML = ''; kbEls.clear();
   rows.forEach(r => {
     const rowEl = document.createElement('div'); rowEl.className = 'kb-row';
     r.forEach(([code, label, flex]) => {
@@ -784,15 +846,10 @@ window.addEventListener('keydown', e => {
     if (e.key === 'r' || e.key === 'R') resetTouchGrid();
     return;
   }
-  if (e.key === 'Escape' && document.body.classList.contains('showcase-mode')) {
-    toggleShowcase();
-    return;
-  }
+  if (e.key === 'Escape' && document.body.classList.contains('showcase-mode')) { toggleShowcase(); return; }
   if (document.getElementById('panel-keyboard').classList.contains('active')) {
-    e.preventDefault();
-    testedKeys.add(e.code);
-    const el = kbEls.get(e.code);
-    if (el) el.classList.add('active', 'tested');
+    e.preventDefault(); testedKeys.add(e.code);
+    const el = kbEls.get(e.code); if (el) el.classList.add('active', 'tested');
     document.getElementById('kbInfo').textContent = 'Phím vừa bấm: ' + e.code + ' · Đã test: ' + testedKeys.size + ' phím';
   }
 });
@@ -800,25 +857,15 @@ window.addEventListener('keyup', e => { const el = kbEls.get(e.code); if (el) el
 
 // Speaker
 let audioCtx = null;
-function getAudioCtx() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  return audioCtx;
-}
+function getAudioCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.state === 'suspended') audioCtx.resume(); return audioCtx; }
 function playChime(panVal, label) {
   const ctx = getAudioCtx(), now = ctx.currentTime;
   const osc = ctx.createOscillator(), gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(523.25, now);
-  osc.frequency.setValueAtTime(659.25, now + 0.45);
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(0.35, now + 0.04);
-  gain.gain.setValueAtTime(0.35, now + 0.9);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
-  if (ctx.createStereoPanner) {
-    const panner = ctx.createStereoPanner(); panner.pan.setValueAtTime(panVal, now);
-    osc.connect(gain).connect(panner).connect(ctx.destination);
-  } else osc.connect(gain).connect(ctx.destination);
+  osc.type = 'sine'; osc.frequency.setValueAtTime(523.25, now); osc.frequency.setValueAtTime(659.25, now + 0.45);
+  gain.gain.setValueAtTime(0.001, now); gain.gain.exponentialRampToValueAtTime(0.35, now + 0.04);
+  gain.gain.setValueAtTime(0.35, now + 0.9); gain.gain.exponentialRampToValueAtTime(0.001, now + 1.15);
+  if (ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.setValueAtTime(panVal, now); osc.connect(gain).connect(p).connect(ctx.destination); }
+  else osc.connect(gain).connect(ctx.destination);
   osc.start(now); osc.stop(now + 1.2);
   document.getElementById('spkStatus').textContent = 'Đang phát: ' + label;
 }
@@ -828,14 +875,9 @@ document.getElementById('spkBoth').onclick = () => playChime(0, 'Cả 2 loa (Ste
 document.getElementById('spkSweep').onclick = () => {
   const ctx = getAudioCtx(), now = ctx.currentTime;
   const osc = ctx.createOscillator(), gain = ctx.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(140, now);
-  osc.frequency.exponentialRampToValueAtTime(2200, now + 2.4);
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.linearRampToValueAtTime(0.32, now + 0.1);
-  gain.gain.linearRampToValueAtTime(0.001, now + 2.5);
-  osc.connect(gain).connect(ctx.destination);
-  osc.start(now); osc.stop(now + 2.55);
+  osc.type = 'sine'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(2200, now + 2.4);
+  gain.gain.setValueAtTime(0.001, now); gain.gain.linearRampToValueAtTime(0.32, now + 0.1); gain.gain.linearRampToValueAtTime(0.001, now + 2.5);
+  osc.connect(gain).connect(ctx.destination); osc.start(now); osc.stop(now + 2.55);
   document.getElementById('spkStatus').textContent = 'Đang quét tần số 140Hz → 2200Hz (lắng nghe rè loa)…';
 };
 
@@ -850,16 +892,14 @@ document.getElementById('micStartBtn').onclick = async () => {
     const analyser = micCtx.createAnalyser(); analyser.fftSize = 256; src.connect(analyser);
     const data = new Uint8Array(analyser.frequencyBinCount);
     document.getElementById('micStatus').textContent = 'Micro đang hoạt động — hãy nói thử!';
-    document.getElementById('micRecBtn').disabled = false;
-    document.getElementById('micStopBtn').disabled = false;
+    document.getElementById('micRecBtn').disabled = false; document.getElementById('micStopBtn').disabled = false;
     function draw() {
-      micAnim = requestAnimationFrame(draw);
-      analyser.getByteFrequencyData(data);
+      micAnim = requestAnimationFrame(draw); analyser.getByteFrequencyData(data);
       mctx.fillStyle = '#060a10'; mctx.fillRect(0, 0, micCanvas.width, micCanvas.height);
       const barW = micCanvas.width / data.length;
       for (let i = 0; i < data.length; i++) {
         const h = (data[i] / 255) * micCanvas.height;
-        mctx.fillStyle = i % 2 === 0 ? '#22d3ee' : '#6366f1';
+        mctx.fillStyle = i % 2 === 0 ? '#22d3ee' : '#8b5cf6';
         mctx.fillRect(i * barW, micCanvas.height - h, barW - 2, h);
       }
     }
@@ -876,8 +916,7 @@ document.getElementById('micRecBtn').onclick = () => {
     audio.style.display = 'block'; audio.play().catch(() => {});
     document.getElementById('micStatus').textContent = 'Đã ghi xong — đang phát lại bản thu 5 giây!';
   };
-  rec.start();
-  document.getElementById('micStatus').textContent = 'Đang ghi âm 5 giây… hãy nói vào micro!';
+  rec.start(); document.getElementById('micStatus').textContent = 'Đang ghi âm 5 giây… hãy nói vào micro!';
   setTimeout(() => { if (rec.state === 'recording') rec.stop(); }, 5000);
 };
 document.getElementById('micStopBtn').onclick = () => {
@@ -885,20 +924,17 @@ document.getElementById('micStopBtn').onclick = () => {
   if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
   if (micCtx) { micCtx.close().catch(() => {}); micCtx = null; }
   mctx.clearRect(0, 0, micCanvas.width, micCanvas.height);
-  document.getElementById('micRecBtn').disabled = true;
-  document.getElementById('micStopBtn').disabled = true;
+  document.getElementById('micRecBtn').disabled = true; document.getElementById('micStopBtn').disabled = true;
   document.getElementById('micStatus').textContent = 'Đã tắt micro.';
 };
 
 // Webcam
-let camStream = null;
-const camVideo = document.getElementById('camVideo');
+let camStream = null; const camVideo = document.getElementById('camVideo');
 document.getElementById('camStartBtn').onclick = async () => {
   try {
     camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     camVideo.srcObject = camStream;
-    const track = camStream.getVideoTracks()[0];
-    const s = track.getSettings ? track.getSettings() : {};
+    const track = camStream.getVideoTracks()[0]; const s = track.getSettings ? track.getSettings() : {};
     document.getElementById('camInfo').textContent = (track.label || 'Webcam') + (s.width ? ' · ' + s.width + '×' + s.height : '');
     document.getElementById('camStopBtn').disabled = false;
   } catch (e) { document.getElementById('camInfo').textContent = 'Không mở được webcam: ' + e.message; }
@@ -950,18 +986,9 @@ function markTouchPoint(x, y) {
     touchHud.textContent = 'Đã tô: ' + touchedCount + '/160 ô · Phím R: xóa · Esc: thoát';
   }
 }
-function resetTouchGrid() {
-  touchedCount = 0; touchGrid.querySelectorAll('.t-cell').forEach(c => c.classList.remove('on'));
-  touchHud.textContent = 'Giữ chuột hoặc vuốt màn hình để tô xanh từng ô · Phím R: xóa · Esc: thoát';
-}
-function closeTouchTest() {
-  touchOverlay.classList.remove('open');
-  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-}
-document.getElementById('touchOpenBtn').onclick = () => {
-  resetTouchGrid(); touchOverlay.classList.add('open');
-  if (touchOverlay.requestFullscreen) touchOverlay.requestFullscreen().catch(() => {});
-};
+function resetTouchGrid() { touchedCount = 0; touchGrid.querySelectorAll('.t-cell').forEach(c => c.classList.remove('on')); touchHud.textContent = 'Giữ chuột hoặc vuốt màn hình để tô xanh từng ô · Phím R: xóa · Esc: thoát'; }
+function closeTouchTest() { touchOverlay.classList.remove('open'); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+document.getElementById('touchOpenBtn').onclick = () => { resetTouchGrid(); touchOverlay.classList.add('open'); if (touchOverlay.requestFullscreen) touchOverlay.requestFullscreen().catch(() => {}); };
 touchGrid.addEventListener('pointerdown', e => { touchDown = true; markTouchPoint(e.clientX, e.clientY); });
 touchGrid.addEventListener('pointermove', e => { if (touchDown) markTouchPoint(e.clientX, e.clientY); });
 window.addEventListener('pointerup', () => touchDown = false);

@@ -251,11 +251,12 @@ internal static class HardwareTester
             float scale = Math.Max(0.75f, Math.Min(1.35f, Math.Min(w / 1366f, h / 768f)));
             int pad = (int)(44 * scale);
 
-            // Neon studio backdrop matching WinDesk
-            using (var bg = new LinearGradientBrush(ClientRectangle, Color.FromArgb(2, 5, 8), Color.FromArgb(4, 14, 22), 35f))
+            // Top-ribbon Teal -> Royal Blue -> Violet fading into Jet Black OLED
+            using (var bg = new LinearGradientBrush(ClientRectangle, Color.FromArgb(7, 25, 41), Color.FromArgb(2, 4, 8), 90f))
                 g.FillRectangle(bg, ClientRectangle);
-            PaintGlow(g, new RectangleF(w * 0.28f, -h * 0.42f, w * 1.1f, h * 1.2f), Color.FromArgb(135, 12, 175, 200));
-            PaintGlow(g, new RectangleF(-w * 0.10f, -h * 0.25f, w * 0.85f, h * 0.85f), Color.FromArgb(52, 10, 96, 120));
+            PaintGlow(g, new RectangleF(-w * 0.05f, -h * 0.12f, w * 0.95f, h * 0.44f), Color.FromArgb(148, 16, 178, 198));
+            PaintGlow(g, new RectangleF(w * 0.42f, -h * 0.02f, w * 0.85f, h * 0.42f), Color.FromArgb(132, 108, 58, 196));
+            PaintGlow(g, new RectangleF(w * 0.05f, h * 0.04f, w * 1.05f, h * 0.50f), Color.FromArgb(118, 24, 78, 176));
 
             using (var fBrand = new Font("Segoe UI", 13f * scale, FontStyle.Bold))
             using (var fHero = new Font("Segoe UI", 32f * scale, FontStyle.Bold))
@@ -265,15 +266,15 @@ internal static class HardwareTester
             using (var fSub = new Font("Segoe UI", 12f * scale, FontStyle.Regular))
             using (var fFooter = new Font("Segoe UI", 12.5f * scale, FontStyle.Bold))
             using (var fHint = new Font("Segoe UI", 10f * scale, FontStyle.Regular))
-            using (var bAccent = new SolidBrush(Color.FromArgb(34, 211, 238)))
-            using (var bMuted = new SolidBrush(Color.FromArgb(182, 192, 218)))
-            using (var bWhite = new SolidBrush(Color.FromArgb(246, 248, 255)))
-            using (var pCard = new Pen(Color.FromArgb(70, 255, 255, 255), 1.2f))
+            using (var bAccent = new SolidBrush(Color.FromArgb(166, 152, 255)))
+            using (var bMuted = new SolidBrush(Color.FromArgb(224, 234, 248)))
+            using (var bWhite = new SolidBrush(Color.FromArgb(250, 252, 255)))
+            using (var pCard = new Pen(Color.FromArgb(115, 255, 255, 255), 1.3f))
             {
-                int y = (int)(30 * scale);
+                int y = (int)(28 * scale);
                 g.DrawString("HOANGPHAT360.VN by Trần Quang Vũ  ·  THÔNG SỐ KIỂM ĐỊNH THỰC TẾ", fBrand, bAccent, pad, y);
 
-                string badgeText = string.IsNullOrWhiteSpace(data.StatusBadge) ? "ĐÃ KIỂM ĐỊNH" : data.StatusBadge;
+                string badgeText = string.IsNullOrWhiteSpace(data.StatusBadge) ? "✓ ĐÃ KIỂM ĐỊNH" : data.StatusBadge;
                 SizeF bsz = g.MeasureString(badgeText, fCap);
                 int bw = (int)Math.Ceiling(bsz.Width) + (int)(28 * scale);
                 int bh = (int)(34 * scale);
@@ -292,22 +293,21 @@ internal static class HardwareTester
                 }
                 else y += (int)(16 * scale);
 
-                // 6 big cards (3x2)
+                // 6 Liquid Glass Disney+ cards in exact order: CPU · RAM · Ổ CỨNG / MÀN HÌNH · PIN · GPU
                 int footerH = (int)(68 * scale);
                 int gridH = h - y - footerH - (int)(20 * scale);
                 int gap = (int)(18 * scale);
                 int cardW = (w - pad * 2 - gap * 2) / 3;
-                int cardH = Math.Max((int)(140 * scale), (gridH - gap) / 2);
+                int cardH = Math.Max((int)(145 * scale), (gridH - gap) / 2);
 
                 var cards = new[]
                 {
-                    new { Cap = "BỘ VI XỬ LÝ (CPU)", Val = data.CpuTitle, Sub = data.CpuSub, Top = Color.FromArgb(115, 49, 198) },
-                    new { Cap = "BỘ NHỚ (RAM)", Val = data.RamTitle, Sub = data.RamSub, Top = Color.FromArgb(42, 89, 205) },
-                    new { Cap = "Ổ CỨNG (SSD)", Val = data.DiskTitle, Sub = data.DiskSub, Top = Color.FromArgb(13, 142, 179) },
-                    new { Cap = "ĐỒ HỌA (GPU)", Val = data.GpuTitle, Sub = data.GpuSub, Top = Color.FromArgb(95, 72, 214) },
-                    new { Cap = "MÀN HÌNH", Val = data.ScreenTitle, Sub = data.ScreenSub, Top = Color.FromArgb(178, 56, 80) },
-                    new { Cap = "PIN & TÌNH TRẠNG", Val = data.BatteryTitle, Sub = data.BatterySub,
-                          Top = data.BatteryLevel == 1 ? Color.FromArgb(24, 148, 82) : (data.BatteryLevel == 2 ? Color.FromArgb(186, 120, 20) : Color.FromArgb(182, 44, 56)) }
+                    new { Cap = "CPU", Val = data.CpuTitle, Sub = data.CpuSub, TopCol = Color.FromArgb(66, 56, 98), BotCol = Color.FromArgb(132, 72, 235) },
+                    new { Cap = "RAM", Val = data.RamTitle, Sub = data.RamSub, TopCol = Color.FromArgb(52, 72, 108), BotCol = Color.FromArgb(44, 106, 232) },
+                    new { Cap = "Ổ CỨNG", Val = data.DiskTitle, Sub = data.DiskSub, TopCol = Color.FromArgb(54, 82, 94), BotCol = Color.FromArgb(16, 162, 190) },
+                    new { Cap = "MÀN HÌNH", Val = data.ScreenTitle, Sub = data.ScreenSub, TopCol = Color.FromArgb(92, 60, 74), BotCol = Color.FromArgb(218, 72, 104) },
+                    new { Cap = "PIN", Val = data.BatteryTitle, Sub = data.BatterySub, TopCol = Color.FromArgb(104, 128, 142), BotCol = Color.FromArgb(20, 212, 228) },
+                    new { Cap = "GPU", Val = data.GpuTitle, Sub = data.GpuSub, TopCol = Color.FromArgb(50, 80, 70), BotCol = Color.FromArgb(22, 172, 108) }
                 };
 
                 for (int i = 0; i < cards.Length; i++)
@@ -318,16 +318,26 @@ internal static class HardwareTester
                     int cy = y + row * (cardH + gap);
                     var rect = new Rectangle(cx, cy, cardW, cardH);
 
-                    FillRoundRect(g, Color.FromArgb(215, 12, 18, 26), rect, 16);
-                    DrawRoundRect(g, pCard, rect, 16);
-                    FillRoundRect(g, cards[i].Top, new Rectangle(cx + 18, cy + 16, (int)(44 * scale), (int)(5 * scale)), 3);
+                    using (var path = RoundRectPath(rect, 18))
+                    using (var grad = new LinearGradientBrush(rect, cards[i].TopCol, cards[i].BotCol, LinearGradientMode.Vertical))
+                    {
+                        g.FillPath(grad, path);
+                    }
+                    // Specular glossy top highlight
+                    var glossRect = new Rectangle(cx + 2, cy + 2, cardW - 4, cardH / 2);
+                    using (var gPath = RoundRectPath(glossRect, 16))
+                    using (var gBrush = new LinearGradientBrush(glossRect, Color.FromArgb(62, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), LinearGradientMode.Vertical))
+                    {
+                        g.FillPath(gBrush, gPath);
+                    }
+                    DrawRoundRect(g, pCard, rect, 18);
 
                     int innerPad = (int)(20 * scale);
-                    g.DrawString(cards[i].Cap, fCap, bMuted, cx + innerPad, cy + (int)(28 * scale));
+                    g.DrawString(cards[i].Cap, fCap, bMuted, cx + innerPad, cy + (int)(18 * scale));
                     g.DrawString(string.IsNullOrWhiteSpace(cards[i].Val) ? "—" : cards[i].Val, fVal, bWhite,
-                        new RectangleF(cx + innerPad, cy + (int)(56 * scale), cardW - innerPad * 2, (int)(62 * scale)));
+                        new RectangleF(cx + innerPad, cy + (int)(48 * scale), cardW - innerPad * 2, (int)(62 * scale)));
                     g.DrawString(string.IsNullOrWhiteSpace(cards[i].Sub) ? "" : cards[i].Sub, fSub, bMuted,
-                        new RectangleF(cx + innerPad, cy + (int)(120 * scale), cardW - innerPad * 2, cardH - (int)(130 * scale)));
+                        new RectangleF(cx + innerPad, cy + (int)(112 * scale), cardW - innerPad * 2, cardH - (int)(122 * scale)));
                 }
 
                 // Bottom studio footer bar

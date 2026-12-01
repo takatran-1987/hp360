@@ -147,12 +147,15 @@ body.theme-light{--bg:#eef3fa;--glow1:rgba(115,175,255,.35);--glow2:rgba(180,210
 html,body{
   margin:0;min-height:100vh;color:var(--text);
   font:14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
-  background-color:var(--bg);
+  background-color:#03060c;
   background-image:
-    radial-gradient(ellipse 68% 58% at 86% -4%, var(--glow1), transparent 68%),
-    radial-gradient(ellipse 55% 45% at 52% -12%, var(--glow2), transparent 65%);
+    radial-gradient(ellipse 62% 24% at 32% 8%, rgba(16,178,198,.62), transparent 72%),
+    radial-gradient(ellipse 52% 22% at 88% 18%, rgba(108,58,196,.52), transparent 70%),
+    radial-gradient(ellipse 75% 32% at 45% 24%, rgba(24,78,176,.55), transparent 75%),
+    linear-gradient(180deg, #071929 0%, #040914 48%, #020408 100%);
   background-attachment:fixed;
 }
+body.theme-light{background:linear-gradient(145deg,#f4f7fc 0%,#e8effa 100%)}
 .shell{max-width:1200px;margin:0 auto;padding:28px 34px 48px}
 .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
 .clock-group{display:flex;align-items:center;gap:18px}
@@ -184,17 +187,31 @@ body.theme-light .b.ok{color:#15803d}body.theme-light .b.warn{color:#b45309}body
 
 .grid-6{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
 .gcard{
-  background:var(--glass);border:1px solid var(--border);border-radius:16px;
-  padding:20px 22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  display:flex;flex-direction:column;justify-content:space-between;min-height:152px;
+  position:relative;overflow:hidden;border-radius:18px;padding:18px 20px;min-height:164px;
+  display:flex;flex-direction:column;justify-content:space-between;color:#fff;
+  border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.38), 0 12px 30px rgba(0,0,0,.4);
 }
+.gcard::before{
+  content:"";position:absolute;inset:0 0 auto 0;height:55%;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,.20) 0%,rgba(255,255,255,.04) 55%,transparent 100%);
+  border-radius:18px 18px 50% 50% / 18px 18px 22px 22px;
+}
+.gcard.c-violet{background:linear-gradient(180deg,rgba(72,62,102,.52),rgba(36,24,72,.80) 52%,rgba(139,76,246,.88));border-color:rgba(182,148,255,.45)}
+.gcard.c-blue{background:linear-gradient(180deg,rgba(56,76,112,.52),rgba(20,38,84,.80) 52%,rgba(45,108,238,.88));border-color:rgba(130,178,255,.45)}
+.gcard.c-teal{background:linear-gradient(180deg,rgba(58,86,98,.52),rgba(16,52,68,.80) 52%,rgba(14,165,192,.88));border-color:rgba(103,232,249,.42)}
+.gcard.c-coral{background:linear-gradient(180deg,rgba(96,64,78,.52),rgba(62,24,42,.80) 52%,rgba(225,74,106,.88));border-color:rgba(253,164,175,.45)}
+.gcard.c-disney{background:linear-gradient(180deg,rgba(112,136,150,.58),rgba(16,96,124,.84) 50%,rgba(20,218,232,.92));border-color:rgba(135,246,255,.72);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 0 32px rgba(20,218,232,.38)}
+.gcard.c-emerald{background:linear-gradient(180deg,rgba(54,84,74,.52),rgba(16,52,42,.80) 52%,rgba(22,176,112,.88));border-color:rgba(110,231,183,.45)}
+.gcard-head,.gcard-mid,.gcard-sub,.bar{position:relative;z-index:1}
 .gcard-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.gcard-cap{font-size:13px;font-weight:600;color:var(--muted)}
-.gcard-tag{font-size:11.5px;font-weight:700;color:var(--accent)}
-.gcard-val{font-size:clamp(20px,2.2vw,28px);font-weight:600;line-height:1.22;margin:8px 0 4px;word-break:break-word}
-.gcard-sub{font-size:12.5px;color:var(--muted);line-height:1.45}
-.bar{height:6px;border-radius:999px;background:rgba(128,145,175,.22);overflow:hidden;margin:10px 0 6px}
-.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),#60a5fa)}
+.gcard-cap{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.86)}
+.gcard-tag{font-size:11.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.22);padding:3px 9px;border-radius:999px}
+.gcard-mid{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 4px}
+.gcard-val{font-size:clamp(20px,2.1vw,28px);font-weight:700;line-height:1.2;color:#fff;word-break:break-word}
+.gcard-sub{font-size:12.5px;color:rgba(245,250,255,.88);line-height:1.42}
+.bar{height:6px;border-radius:999px;background:rgba(0,0,0,.28);overflow:hidden;margin:8px 0 6px}
+.bar-fill{height:100%;border-radius:999px;background:#fff;box-shadow:0 0 8px rgba(255,255,255,.7)}
 
 .box{
   background:var(--glass);border:1px solid var(--border);border-radius:16px;
@@ -251,46 +268,40 @@ body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;ju
   </div>
 
   <div class="grid-6">
-    <div class="gcard">
-      <div class="gcard-head"><span class="gcard-cap">Chip / CPU</span><span class="gcard-tag">${MODEL_ID:-MacBook}</span></div>
-      <div class="gcard-val">${CHIP:-N/A}</div>
-      <div class="bar"><div class="bar-fill" style="width:100%"></div></div>
-      <div class="gcard-sub">${CORES:-N/A} · macOS ${OS_VER} (${OS_BUILD})</div>
+    <div class="gcard c-violet">
+      <div class="gcard-head"><span class="gcard-cap">CPU</span><span class="gcard-tag">${MODEL_ID:-MacBook}</span></div>
+      <div class="gcard-mid"><div class="gcard-val">${CHIP:-N/A}</div></div>
+      <div><div class="bar"><div class="bar-fill" style="width:100%"></div></div><div class="gcard-sub">${CORES:-N/A} · macOS ${OS_VER} (${OS_BUILD})</div></div>
     </div>
 
-    <div class="gcard">
-      <div class="gcard-head"><span class="gcard-cap">Bộ nhớ RAM</span><span class="gcard-tag">Serial: ${SERIAL:-N/A}</span></div>
-      <div class="gcard-val">${RAM:-N/A}</div>
-      <div class="bar"><div class="bar-fill" style="width:85%"></div></div>
-      <div class="gcard-sub">GPU: ${GPU:-N/A}</div>
+    <div class="gcard c-blue">
+      <div class="gcard-head"><span class="gcard-cap">RAM</span><span class="gcard-tag">Serial: ${SERIAL:-N/A}</span></div>
+      <div class="gcard-mid"><div class="gcard-val">${RAM:-N/A}</div></div>
+      <div><div class="bar"><div class="bar-fill" style="width:85%"></div></div><div class="gcard-sub">Bộ nhớ hợp nhất / Hệ thống · ${MODEL:-MacBook}</div></div>
     </div>
 
-    <div class="gcard">
-      <div class="gcard-head"><span class="gcard-cap">Pin &amp; Chu kỳ sạc</span><span class="gcard-tag">${BAT_COND:-Normal}</span></div>
-      <div class="gcard-val">${MAX_CAP:-N/A}</div>
-      <div class="bar"><div class="bar-fill" style="width:${BAT_BAR}%"></div></div>
-      <div class="gcard-sub">Số lần sạc: <strong>${CYCLES:-N/A}</strong> · Hiện tại: ${BAT_PCT:-N/A}</div>
+    <div class="gcard c-teal">
+      <div class="gcard-head"><span class="gcard-cap">Ổ CỨNG</span><span class="gcard-tag">SMART: ${SMART_STATUS}</span></div>
+      <div class="gcard-mid"><div class="gcard-val">${DISK_TOTAL:-N/A}</div></div>
+      <div><div class="bar"><div class="bar-fill" style="width:${DISK_PCT:-30}%"></div></div><div class="gcard-sub">Còn trống: ${DISK_FREE_ONLY:-N/A} (${DISK_PCT:-0}% đã dùng)</div></div>
     </div>
 
-    <div class="gcard">
-      <div class="gcard-head"><span class="gcard-cap">Ổ cứng SSD</span><span class="gcard-tag">SMART: ${SMART_STATUS}</span></div>
-      <div class="gcard-val">${DISK_TOTAL:-N/A}</div>
-      <div class="bar"><div class="bar-fill" style="width:${DISK_PCT:-30}%"></div></div>
-      <div class="gcard-sub">Còn trống: ${DISK_FREE_ONLY:-N/A} (${DISK_PCT:-0}% đã dùng)</div>
+    <div class="gcard c-coral">
+      <div class="gcard-head"><span class="gcard-cap">MÀN HÌNH</span><span class="gcard-tag">${TRUE_TONE:+True Tone: $TRUE_TONE}</span></div>
+      <div class="gcard-mid"><div class="gcard-val">${RES:-Retina}</div></div>
+      <div><div class="bar"><div class="bar-fill" style="width:100%"></div></div><div class="gcard-sub">Kiểm tra điểm chết &amp; bàn phím tại laptop.hoangphat360.vn</div></div>
     </div>
 
-    <div class="gcard">
-      <div class="gcard-head"><span class="gcard-cap">Củ sạc &amp; Nguồn</span><span class="gcard-tag">Type-C / MagSafe</span></div>
-      <div class="gcard-val">${CHARGER_VAL}</div>
-      <div class="bar"><div class="bar-fill" style="width:100%"></div></div>
-      <div class="gcard-sub">${CHARGER_TEXT}</div>
+    <div class="gcard c-disney">
+      <div class="gcard-head"><span class="gcard-cap">PIN</span><span class="gcard-tag">${BAT_COND:-Normal} · ${CHARGER_VAL}</span></div>
+      <div class="gcard-mid"><div class="gcard-val">${MAX_CAP:-N/A}</div></div>
+      <div><div class="bar"><div class="bar-fill" style="width:${BAT_BAR}%"></div></div><div class="gcard-sub">Số lần sạc: <strong>${CYCLES:-N/A}</strong> · Hiện tại: ${BAT_PCT:-N/A} · ${CHARGER_TEXT}</div></div>
     </div>
 
-    <div class="gcard">
-      <div class="gcard-head"><span class="gcard-cap">Màn hình</span><span class="gcard-tag">${TRUE_TONE:+True Tone: $TRUE_TONE}</span></div>
-      <div class="gcard-val">${RES:-Retina}</div>
-      <div class="bar"><div class="bar-fill" style="width:100%"></div></div>
-      <div class="gcard-sub">Kiểm tra điểm chết &amp; bàn phím tại laptop.hoangphat360.vn</div>
+    <div class="gcard c-emerald">
+      <div class="gcard-head"><span class="gcard-cap">GPU</span><span class="gcard-tag">Đồ họa</span></div>
+      <div class="gcard-mid"><div class="gcard-val">${GPU:-N/A}</div></div>
+      <div><div class="bar"><div class="bar-fill" style="width:100%"></div></div><div class="gcard-sub">Chip đồ họa tích hợp / rời · Metal hỗ trợ đầy đủ</div></div>
     </div>
   </div>
 
