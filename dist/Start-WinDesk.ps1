@@ -2,7 +2,7 @@
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $origin = 'https://test.hoangphat360.vn'
+    $origin = 'https://laptop.hoangphat360.vn'
     $folder = Join-Path $env:LOCALAPPDATA 'WinDesk'
     $null = New-Item -Path $folder -ItemType Directory -Force
     $temporary = Join-Path $folder ([Guid]::NewGuid().ToString('N') + '.tmp')
