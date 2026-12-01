@@ -36,6 +36,7 @@ jobs:
           New-Item -ItemType Directory -Path $site -Force | Out-Null
 
           Copy-Item .\src\bin\Release\net48\WinDesk.exe (Join-Path $site 'WinDesk.exe') -Force
+          Compress-Archive -Path (Join-Path $site 'WinDesk.exe') -DestinationPath (Join-Path $site 'WinDesk.zip') -Force
           $hash = (Get-FileHash (Join-Path $site 'WinDesk.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -Path (Join-Path $site 'WinDesk.sha256') -Value $hash -Encoding Ascii -NoNewline
 
