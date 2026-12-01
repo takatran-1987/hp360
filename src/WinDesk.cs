@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.6.1";
+    private const string AppVersion = "3.7.0";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -63,6 +63,17 @@ internal sealed class WinDesk : Form
     private string lastCpuTitle = "", lastCpuSub = "", lastRamTitle = "", lastRamSub = "", lastDiskTitle = "", lastDiskSub = "", lastGpuTitle = "", lastGpuSub = "", lastScreenTitle = "", lastScreenSub = "", lastBatTitle = "", lastBatSub = "";
     private int lastBatLevel = 0;
     private int lastDriverErrors = 0;
+    private int? lastBatPct;
+    private readonly System.Windows.Forms.Timer clockTimer = new System.Windows.Forms.Timer { Interval = 15000 };
+    private readonly HardwareTester.LiquidGlassCard[] glassCards = new[]
+    {
+        new HardwareTester.LiquidGlassCard("CPU", Color.FromArgb(66, 56, 98), Color.FromArgb(132, 72, 235), Color.FromArgb(140, 182, 148, 255)),
+        new HardwareTester.LiquidGlassCard("RAM", Color.FromArgb(52, 72, 108), Color.FromArgb(44, 106, 232), Color.FromArgb(140, 130, 178, 255)),
+        new HardwareTester.LiquidGlassCard("Ổ CỨNG", Color.FromArgb(54, 82, 94), Color.FromArgb(16, 162, 190), Color.FromArgb(140, 103, 232, 249)),
+        new HardwareTester.LiquidGlassCard("MÀN HÌNH", Color.FromArgb(92, 60, 74), Color.FromArgb(218, 72, 104), Color.FromArgb(140, 253, 164, 175)),
+        new HardwareTester.LiquidGlassCard("PIN", Color.FromArgb(104, 128, 142), Color.FromArgb(20, 212, 228), Color.FromArgb(190, 135, 246, 255), true),
+        new HardwareTester.LiquidGlassCard("GPU", Color.FromArgb(50, 80, 70), Color.FromArgb(22, 172, 108), Color.FromArgb(140, 110, 231, 183))
+    };
     private List<KeyValuePair<string, int>> lastBadges = new List<KeyValuePair<string, int>>();
     private readonly Dictionary<string, string> testChecklist = new Dictionary<string, string>
     {
@@ -99,6 +110,8 @@ internal sealed class WinDesk : Form
         Font = appFonts.Create();
         Disposed += (sender, args) =>
         {
+            clockTimer.Stop();
+            clockTimer.Dispose();
             detailsTip.Dispose();
             Font.Dispose();
             if (stressCts != null) { stressCts.Cancel(); stressCts.Dispose(); stressCts = null; }
@@ -113,21 +126,56 @@ internal sealed class WinDesk : Form
         status.ForeColor = SecondaryTextColor;
         status.BackColor = SurfaceColor;
 
-        var header = new Panel { Dock = DockStyle.Top, Height = 102, BackColor = Color.Transparent };
-        var heading = new Panel { Dock = DockStyle.Fill, Padding = new Padding(22, 17, 0, 0) };
-        heading.Controls.Add(new Label { Text = "HoangPhat360.Vn by Trần Quang Vũ", Dock = DockStyle.Top, Height = 22,
-                                         ForeColor = SecondaryTextColor });
-        heading.Controls.Add(new Label { Text = "Tổng quan hệ thống", Dock = DockStyle.Top, Height = 42,
-                                         ForeColor = Color.White, Font = new Font(Font.FontFamily, 24, FontStyle.Bold) });
-        var actions = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 430, Padding = new Padding(0, 23, 20, 0),
-                                             WrapContents = false, FlowDirection = FlowDirection.RightToLeft };
+        var header = new Panel { Dock = DockStyle.Top, Height = 88, BackColor = Color.Transparent, Padding = new Padding(24, 14, 20, 6) };
+        var clockLabel = new Label
+        {
+            Text = DateTime.Now.ToString("HH:mm"),
+            Dock = DockStyle.Left,
+            Width = 118,
+            ForeColor = Color.White,
+            BackColor = Color.Transparent,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Font = new Font(Font.FontFamily, 26, FontStyle.Regular)
+        };
+        var divider = new Panel { Dock = DockStyle.Left, Width = 1, Margin = new Padding(4, 12, 14, 12), BackColor = Color.FromArgb(75, 255, 255, 255) };
+        var heading = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 10, 0, 0), BackColor = Color.Transparent };
+        var dateLabel = new Label
+        {
+            Text = DateTime.Now.ToString("dd/MM/yyyy") + "  ·  TỔNG QUAN HỆ THỐNG",
+            Dock = DockStyle.Top,
+            Height = 20,
+            ForeColor = SecondaryTextColor,
+            BackColor = Color.Transparent,
+            Font = new Font(Font.FontFamily, 8.8f, FontStyle.Regular)
+        };
+        heading.Controls.Add(dateLabel);
+        heading.Controls.Add(new Label
+        {
+            Text = "HOANGPHAT360.VN BY TRẦN QUANG VŨ",
+            Dock = DockStyle.Top,
+            Height = 24,
+            ForeColor = Color.White,
+            BackColor = Color.Transparent,
+            Font = new Font(Font.FontFamily, 10.5f, FontStyle.Bold)
+        });
+        clockTimer.Tick += (sender, args) =>
+        {
+            clockLabel.Text = DateTime.Now.ToString("HH:mm");
+            dateLabel.Text = DateTime.Now.ToString("dd/MM/yyyy") + "  ·  TỔNG QUAN HỆ THỐNG";
+        };
+        clockTimer.Start();
+
+        var actions = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 440, Padding = new Padding(0, 14, 0, 0),
+                                             WrapContents = false, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.Transparent };
         actions.Controls.AddRange(new Control[] { update, showcase, copy, refresh });
         foreach (Button action in actions.Controls)
         {
-            action.Height = 32;
-            StyleButton(action, action == update ? AccentColor : ControlColor);
+            action.Height = 34;
+            StyleButton(action, action == update ? Color.FromArgb(18, 158, 184) : ControlColor);
         }
         header.Controls.Add(heading);
+        header.Controls.Add(divider);
+        header.Controls.Add(clockLabel);
         header.Controls.Add(actions);
 
         foreach (var grid in new[] { cards, overviewCards })
@@ -144,17 +192,27 @@ internal sealed class WinDesk : Form
         AddShortcut(shortcuts, "DxDiag", "dxdiag.exe");
         AddShortcut(shortcuts, "PowerShell", @"WindowsPowerShell\v1.0\powershell.exe");
 
-        var overview = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14) };
+        // Keep legacy metrics initialized for ShowUsage safety (hidden)
+        CreateMetrics();
+
+        var glassGrid = new SmoothGrid { Dock = DockStyle.Top, ColumnCount = 3, RowCount = 2, Height = 416, BackColor = Color.Transparent, Padding = new Padding(0, 6, 0, 0) };
+        for (int c = 0; c < 3; c++) glassGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333f));
+        for (int r = 0; r < 2; r++) glassGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 50f));
+        for (int i = 0; i < glassCards.Length; i++)
+        {
+            glassCards[i].Dock = DockStyle.Fill;
+            glassCards[i].Font = Font;
+            glassGrid.Controls.Add(glassCards[i], i % 3, i / 3);
+        }
+
+        var overview = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(24, 6, 18, 12) };
         overviewStatus.ForeColor = SecondaryTextColor;
         overview.Controls.Add(overviewStatus);
-        overview.Controls.Add(overviewCards);
-        overview.Controls.Add(Heading("Thông số phần cứng"));
-        overview.SizeChanged += (sender, args) => ArrangeHardwareCards(overviewCards, overview.ClientSize.Width >= 960 ? 4 : 2);
+        overview.Controls.Add(glassGrid);
         overview.Controls.Add(healthBadges);
         overview.Controls.Add(CreateDeviceStrip());
-        overview.Controls.Add(CreateMetrics());
 
-        var content = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14) };
+        var content = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(24, 8, 18, 14) };
         var batteryCard = new MetricCard(SurfaceColor, SurfaceColor) { Dock = DockStyle.Top, Height = 180,
             Padding = new Padding(12, 12, 12, 12) };
         batteryText.ForeColor = TextColor;
@@ -177,19 +235,29 @@ internal sealed class WinDesk : Form
 
         var testPage = CreateTestPage();
 
-        var toolsPage = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14), Visible = false };
+        var toolsPage = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(24, 8, 18, 14), Visible = false };
         toolsPage.Controls.Add(shortcuts);
         toolsPage.Controls.Add(Heading("Mở nhanh công cụ"));
 
-        var navigation = new Panel { Dock = DockStyle.Left, Width = 182, Padding = new Padding(12, 32, 12, 0),
-                                     BackColor = SurfaceColor };
-        var tabs = new[]
+        // Bottom Horizontal Dock matching Web!
+        var dockHost = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = Color.FromArgb(10, 14, 22) };
+        var dockBar = new FlowLayoutPanel { AutoSize = true, WrapContents = false, BackColor = Color.FromArgb(18, 24, 36), Padding = new Padding(8, 7, 8, 7) };
+        var tabNames = new[] { "Tổng quan", "Chi tiết máy", "Test phần cứng", "Công cụ Windows" };
+        var tabs = new Button[tabNames.Length];
+        for (int i = 0; i < tabNames.Length; i++)
         {
-            NavigationButton("Tổng quan", "\uE80F"),
-            NavigationButton("Chi tiết máy", "\uE950"),
-            NavigationButton("Test phần cứng", "\uE9D9"),
-            NavigationButton("Công cụ Windows", "\uE8B7")
+            var b = new Button { Text = tabNames[i], AutoSize = true, Height = 36, Padding = new Padding(16, 0, 16, 0), Margin = new Padding(4, 0, 4, 0) };
+            StyleButton(b, Color.FromArgb(18, 24, 36));
+            tabs[i] = b;
+            dockBar.Controls.Add(b);
+        }
+        dockHost.Controls.Add(dockBar);
+        dockHost.SizeChanged += (sender, args) =>
+        {
+            dockBar.Left = Math.Max(12, (dockHost.ClientSize.Width - dockBar.Width) / 2);
+            dockBar.Top = Math.Max(4, (dockHost.ClientSize.Height - dockBar.Height) / 2);
         };
+
         var pages = new[] { overview, content, testPage, toolsPage };
         var workspace = new DashboardBackdrop { Dock = DockStyle.Fill };
         Action<int> selectTab = selected =>
@@ -198,15 +266,14 @@ internal sealed class WinDesk : Form
             for (int i = 0; i < tabs.Length; i++)
             {
                 pages[i].Visible = i == selected;
-                tabs[i].BackColor = i == selected ? AccentColor : navigation.BackColor;
+                tabs[i].BackColor = i == selected ? Color.FromArgb(18, 158, 184) : Color.FromArgb(18, 24, 36);
             }
             workspace.ResumeLayout(true);
         };
-        for (int i = tabs.Length - 1; i >= 0; i--)
+        for (int i = 0; i < tabs.Length; i++)
         {
             int index = i;
             tabs[i].Click += (sender, args) => selectTab(index);
-            navigation.Controls.Add(tabs[i]);
         }
         selectTab(0);
 
@@ -218,7 +285,7 @@ internal sealed class WinDesk : Form
         workspace.Controls.Add(overview);
         workspace.Controls.Add(header);
         Controls.Add(workspace);
-        Controls.Add(navigation);
+        Controls.Add(dockHost);
         Controls.Add(status);
 
         Shown += async (sender, args) => await RefreshOverview();
@@ -528,6 +595,7 @@ internal sealed class WinDesk : Form
             BatteryTitle = lastBatTitle,
             BatterySub = lastBatSub,
             BatteryLevel = lastBatLevel,
+            BatteryPercent = lastBatPct,
             StatusBadge = lastDriverErrors == 0 ? "✓ ĐÃ KIỂM ĐỊNH · DRIVER SẠCH" : ("CẦN KIỂM TRA · " + lastDriverErrors + " LỖI DRIVER"),
             StatusOk = lastDriverErrors == 0,
             FooterNote = note
@@ -1171,6 +1239,38 @@ internal sealed class WinDesk : Form
             lastBatTitle = snapshot.Battery.Health.HasValue ? ("Sức khỏe Pin: " + snapshot.Battery.Health.Value + "%") : FirstLine(snapshot.Battery.Text);
             lastBatSub = snapshot.Battery.Text;
             lastDriverErrors = snapshot.DriverIssues.Count;
+            lastBatPct = snapshot.Battery.Health;
+            glassCards[0].TagText = snapshot.Metrics[0].HasValue ? ("Tải " + snapshot.Metrics[0].Value + "%") : "CPU";
+            glassCards[0].ValueText = lastCpuTitle;
+            glassCards[0].SubText = lastCpuSub;
+            glassCards[0].BarPercent = snapshot.Metrics[0].GetValueOrDefault(35);
+
+            glassCards[1].TagText = snapshot.Metrics[1].HasValue ? ("Dùng " + snapshot.Metrics[1].Value + "%") : "Bộ nhớ";
+            glassCards[1].ValueText = lastRamTitle;
+            glassCards[1].SubText = lastRamSub;
+            glassCards[1].BarPercent = snapshot.Metrics[1].GetValueOrDefault(50);
+
+            glassCards[2].TagText = snapshot.StorageHealth.Summary;
+            glassCards[2].ValueText = lastDiskTitle;
+            glassCards[2].SubText = lastDiskSub;
+            glassCards[2].BarPercent = snapshot.Metrics[2].GetValueOrDefault(40);
+
+            glassCards[3].TagText = primaryScreen == null ? "Màn hình" : primaryScreen.Refresh;
+            glassCards[3].ValueText = lastScreenTitle;
+            glassCards[3].SubText = lastScreenSub;
+            glassCards[3].BarPercent = 100;
+
+            glassCards[4].TagText = snapshot.Battery.Health.HasValue ? "Sức khỏe Pin" : "Nguồn";
+            glassCards[4].ValueText = lastBatTitle;
+            glassCards[4].SubText = FirstLine(snapshot.Battery.Text);
+            glassCards[4].RingPercent = snapshot.Battery.Health;
+
+            glassCards[5].TagText = "Đồ họa";
+            glassCards[5].ValueText = lastGpuTitle;
+            glassCards[5].SubText = lastGpuSub;
+            glassCards[5].BarPercent = 100;
+            foreach (var gc in glassCards) gc.Invalidate();
+
             copy.Enabled = true;
             showcase.Enabled = true;
             lastReading = "Cập nhật lúc " + DateTime.Now.ToString("HH:mm:ss");

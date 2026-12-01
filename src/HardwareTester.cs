@@ -211,6 +211,7 @@ internal static class HardwareTester
         public string BatteryTitle;
         public string BatterySub;
         public int BatteryLevel;
+        public int? BatteryPercent;
         public string StatusBadge;
         public bool StatusOk;
         public string FooterNote;
@@ -220,6 +221,119 @@ internal static class HardwareTester
     {
         using (var form = new ShowcaseForm(data))
             form.ShowDialog(owner);
+    }
+
+    public sealed class LiquidGlassCard : Panel
+    {
+        public string Caption { get; set; }
+        public string TagText { get; set; }
+        public string ValueText { get; set; }
+        public string SubText { get; set; }
+        public Color TopColor { get; set; }
+        public Color BottomColor { get; set; }
+        public Color BorderTint { get; set; }
+        public int BarPercent { get; set; }
+        public bool ShowRing { get; set; }
+        public int? RingPercent { get; set; }
+
+        public LiquidGlassCard(string caption, Color top, Color bottom, Color borderTint, bool showRing = false)
+        {
+            Caption = caption;
+            TagText = "";
+            ValueText = "Đang đọc…";
+            SubText = "";
+            TopColor = top;
+            BottomColor = bottom;
+            BorderTint = borderTint;
+            ShowRing = showRing;
+            BarPercent = 0;
+            DoubleBuffered = true;
+            ResizeRedraw = true;
+            BackColor = Color.Transparent;
+            Margin = new Padding(0, 0, 12, 12);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+            var rect = new Rectangle(1, 1, Math.Max(10, Width - 3), Math.Max(10, Height - 3));
+
+            using (var path = RoundRectPath(rect, 16))
+            using (var grad = new LinearGradientBrush(rect, TopColor, BottomColor, LinearGradientMode.Vertical))
+                g.FillPath(grad, path);
+
+            var gloss = new Rectangle(rect.X + 2, rect.Y + 2, Math.Max(6, rect.Width - 4), Math.Max(6, rect.Height / 2));
+            using (var gPath = RoundRectPath(gloss, 14))
+            using (var gBrush = new LinearGradientBrush(gloss, Color.FromArgb(58, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), LinearGradientMode.Vertical))
+                g.FillPath(gBrush, gPath);
+
+            using (var pen = new Pen(BorderTint, 1.3f))
+                DrawRoundRect(g, pen, rect, 16);
+
+            int pad = 16;
+            using (var fCap = new Font(Font.FontFamily, 9.5f, FontStyle.Bold))
+            using (var fTag = new Font(Font.FontFamily, 8.5f, FontStyle.Bold))
+            using (var fVal = new Font(Font.FontFamily, 14.5f, FontStyle.Bold))
+            using (var fSub = new Font(Font.FontFamily, 9.2f, FontStyle.Regular))
+            using (var bCap = new SolidBrush(Color.FromArgb(228, 240, 255)))
+            using (var bSub = new SolidBrush(Color.FromArgb(236, 246, 255)))
+            {
+                g.DrawString(Caption ?? "", fCap, bCap, pad, 13);
+                if (!string.IsNullOrWhiteSpace(TagText))
+                {
+                    SizeF tsz = g.MeasureString(TagText, fTag);
+                    int tw = (int)Math.Ceiling(tsz.Width) + 14;
+                    var tRect = new Rectangle(Width - pad - tw, 10, tw, 22);
+                    FillRoundRect(g, Color.FromArgb(65, 0, 0, 0), tRect, 11);
+                    g.DrawString(TagText, fTag, Brushes.White, tRect.X + 7, tRect.Y + 3);
+                }
+
+                int valW = ShowRing ? Math.Max(80, Width - pad * 2 - 74) : (Width - pad * 2);
+                g.DrawString(string.IsNullOrWhiteSpace(ValueText) ? "—" : ValueText, fVal, Brushes.White,
+                    new RectangleF(pad, 40, valW, 48));
+
+                if (ShowRing)
+                {
+                    int rSize = 58;
+                    int rx = Width - pad - rSize;
+                    int ry = 38;
+                    DrawBatteryRing(g, new Rectangle(rx, ry, rSize, rSize), RingPercent, Font.FontFamily);
+                }
+                else
+                {
+                    int barY = Height - 52;
+                    var barBg = new Rectangle(pad, barY, Math.Max(20, Width - pad * 2), 6);
+                    FillRoundRect(g, Color.FromArgb(75, 0, 0, 0), barBg, 3);
+                    int pct = Math.Max(0, Math.Min(100, BarPercent));
+                    if (pct > 0)
+                    {
+                        int fw = Math.Max(8, (int)(barBg.Width * (pct / 100f)));
+                        FillRoundRect(g, Color.White, new Rectangle(barBg.X, barBg.Y, fw, barBg.Height), 3);
+                    }
+                }
+
+                int subY = ShowRing ? (Height - 54) : (Height - 40);
+                g.DrawString(SubText ?? "", fSub, bSub, new RectangleF(pad, subY, Width - pad * 2, Height - subY - 8));
+            }
+        }
+    }
+
+    private static void DrawBatteryRing(Graphics g, Rectangle bounds, int? percent, FontFamily family)
+    {
+        using (var bgPen = new Pen(Color.FromArgb(75, 0, 0, 0), 6f))
+            g.DrawEllipse(bgPen, bounds);
+        int pct = percent.HasValue ? Math.Max(0, Math.Min(100, percent.Value)) : 0;
+        if (pct > 0)
+        {
+            using (var fgPen = new Pen(Color.White, 6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                g.DrawArc(fgPen, bounds, -90f, 360f * pct / 100f);
+        }
+        string label = percent.HasValue ? (pct + "%") : "N/A";
+        using (var f = new Font(family, bounds.Width >= 70 ? 12.5f : 10f, FontStyle.Bold))
+        using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            g.DrawString(label, f, Brushes.White, bounds, sf);
     }
 
     private sealed class ShowcaseForm : Form
@@ -234,7 +348,7 @@ internal static class HardwareTester
             TopMost = true;
             DoubleBuffered = true;
             KeyPreview = true;
-            BackColor = Color.FromArgb(12, 16, 28);
+            BackColor = Color.FromArgb(3, 6, 12);
             KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape || e.KeyCode == Keys.F11) Close(); };
             MouseClick += (s, e) => { if (e.Button == MouseButtons.Right) Close(); };
         }
@@ -248,7 +362,7 @@ internal static class HardwareTester
             int h = ClientSize.Height;
             if (w < 200 || h < 200) return;
 
-            float scale = Math.Max(0.75f, Math.Min(1.35f, Math.Min(w / 1366f, h / 768f)));
+            float scale = Math.Max(0.78f, Math.Min(1.35f, Math.Min(w / 1366f, h / 768f)));
             int pad = (int)(44 * scale);
 
             // Top-ribbon Teal -> Royal Blue -> Violet fading into Jet Black OLED
@@ -258,56 +372,64 @@ internal static class HardwareTester
             PaintGlow(g, new RectangleF(w * 0.42f, -h * 0.02f, w * 0.85f, h * 0.42f), Color.FromArgb(132, 108, 58, 196));
             PaintGlow(g, new RectangleF(w * 0.05f, h * 0.04f, w * 1.05f, h * 0.50f), Color.FromArgb(118, 24, 78, 176));
 
-            using (var fBrand = new Font("Segoe UI", 13f * scale, FontStyle.Bold))
-            using (var fHero = new Font("Segoe UI", 32f * scale, FontStyle.Bold))
+            using (var fClock = new Font("Segoe UI Light", 30f * scale, FontStyle.Regular))
+            using (var fBrand = new Font("Segoe UI", 11.5f * scale, FontStyle.Bold))
+            using (var fDate = new Font("Segoe UI", 10.5f * scale, FontStyle.Regular))
+            using (var fHero = new Font("Segoe UI", 34f * scale, FontStyle.Bold))
             using (var fHeroSub = new Font("Segoe UI", 13f * scale, FontStyle.Regular))
             using (var fCap = new Font("Segoe UI", 11.5f * scale, FontStyle.Bold))
-            using (var fVal = new Font("Segoe UI", 17.5f * scale, FontStyle.Bold))
-            using (var fSub = new Font("Segoe UI", 12f * scale, FontStyle.Regular))
+            using (var fVal = new Font("Segoe UI", 19f * scale, FontStyle.Bold))
+            using (var fSub = new Font("Segoe UI", 12.2f * scale, FontStyle.Regular))
             using (var fFooter = new Font("Segoe UI", 12.5f * scale, FontStyle.Bold))
             using (var fHint = new Font("Segoe UI", 10f * scale, FontStyle.Regular))
-            using (var bAccent = new SolidBrush(Color.FromArgb(166, 152, 255)))
-            using (var bMuted = new SolidBrush(Color.FromArgb(224, 234, 248)))
+            using (var bMuted = new SolidBrush(Color.FromArgb(224, 236, 248)))
             using (var bWhite = new SolidBrush(Color.FromArgb(250, 252, 255)))
-            using (var pCard = new Pen(Color.FromArgb(115, 255, 255, 255), 1.3f))
+            using (var pDiv = new Pen(Color.FromArgb(80, 255, 255, 255), 1.2f))
+            using (var pCard = new Pen(Color.FromArgb(125, 255, 255, 255), 1.4f))
             {
-                int y = (int)(28 * scale);
-                g.DrawString("HOANGPHAT360.VN by Trần Quang Vũ  ·  THÔNG SỐ KIỂM ĐỊNH THỰC TẾ", fBrand, bAccent, pad, y);
+                int y = (int)(26 * scale);
+                string clock = DateTime.Now.ToString("HH:mm");
+                g.DrawString(clock, fClock, bWhite, pad, y - (int)(4 * scale));
+                int divX = pad + (int)(122 * scale);
+                g.DrawLine(pDiv, divX, y + 4, divX, y + (int)(40 * scale));
+                g.DrawString("HOANGPHAT360.VN BY TRẦN QUANG VŨ", fBrand, bWhite, divX + (int)(16 * scale), y + 2);
+                g.DrawString(DateTime.Now.ToString("dd/MM/yyyy") + "  ·  THÔNG SỐ PHẦN CỨNG THỰC TẾ", fDate, bMuted, divX + (int)(16 * scale), y + (int)(23 * scale));
 
-                string badgeText = string.IsNullOrWhiteSpace(data.StatusBadge) ? "✓ ĐÃ KIỂM ĐỊNH" : data.StatusBadge;
+                // Always show clean camera-friendly badge (no driver errors on Showcase!)
+                string badgeText = "✓ HOANGPHAT360.VN · THÔNG SỐ THỰC TẾ";
                 SizeF bsz = g.MeasureString(badgeText, fCap);
                 int bw = (int)Math.Ceiling(bsz.Width) + (int)(28 * scale);
-                int bh = (int)(34 * scale);
-                var bRect = new Rectangle(w - pad - bw, y - 4, bw, bh);
-                FillRoundRect(g, data.StatusOk ? Color.FromArgb(22, 138, 76) : Color.FromArgb(178, 108, 18), bRect, bh / 2);
-                g.DrawString(badgeText, fCap, Brushes.White, bRect.X + (int)(14 * scale), bRect.Y + (int)(6 * scale));
+                int bh = (int)(36 * scale);
+                var bRect = new Rectangle(w - pad - bw, y + 4, bw, bh);
+                FillRoundRect(g, Color.FromArgb(24, 146, 82), bRect, bh / 2);
+                g.DrawString(badgeText, fCap, Brushes.White, bRect.X + (int)(14 * scale), bRect.Y + (int)(7 * scale));
 
-                y += (int)(34 * scale);
+                y += (int)(56 * scale);
                 string model = string.IsNullOrWhiteSpace(data.Model) ? Environment.MachineName : data.Model;
-                g.DrawString(model, fHero, bWhite, new RectangleF(pad, y, w - pad * 2, 56 * scale));
-                y += (int)(54 * scale);
+                g.DrawString(model, fHero, bWhite, new RectangleF(pad, y, w - pad * 2, 58 * scale));
+                y += (int)(56 * scale);
                 if (!string.IsNullOrWhiteSpace(data.Subtitle))
                 {
                     g.DrawString(data.Subtitle, fHeroSub, bMuted, new RectangleF(pad, y, w - pad * 2, 28 * scale));
                     y += (int)(34 * scale);
                 }
-                else y += (int)(16 * scale);
+                else y += (int)(14 * scale);
 
-                // 6 Liquid Glass Disney+ cards in exact order: CPU · RAM · Ổ CỨNG / MÀN HÌNH · PIN · GPU
-                int footerH = (int)(68 * scale);
-                int gridH = h - y - footerH - (int)(20 * scale);
+                // 6 glossy Disney+ Liquid Glass cards: CPU · RAM · Ổ CỨNG / MÀN HÌNH · PIN · GPU
+                int footerH = (int)(66 * scale);
+                int gridH = h - y - footerH - (int)(18 * scale);
                 int gap = (int)(18 * scale);
                 int cardW = (w - pad * 2 - gap * 2) / 3;
-                int cardH = Math.Max((int)(145 * scale), (gridH - gap) / 2);
+                int cardH = Math.Max((int)(155 * scale), (gridH - gap) / 2);
 
                 var cards = new[]
                 {
-                    new { Cap = "CPU", Val = data.CpuTitle, Sub = data.CpuSub, TopCol = Color.FromArgb(66, 56, 98), BotCol = Color.FromArgb(132, 72, 235) },
-                    new { Cap = "RAM", Val = data.RamTitle, Sub = data.RamSub, TopCol = Color.FromArgb(52, 72, 108), BotCol = Color.FromArgb(44, 106, 232) },
-                    new { Cap = "Ổ CỨNG", Val = data.DiskTitle, Sub = data.DiskSub, TopCol = Color.FromArgb(54, 82, 94), BotCol = Color.FromArgb(16, 162, 190) },
-                    new { Cap = "MÀN HÌNH", Val = data.ScreenTitle, Sub = data.ScreenSub, TopCol = Color.FromArgb(92, 60, 74), BotCol = Color.FromArgb(218, 72, 104) },
-                    new { Cap = "PIN", Val = data.BatteryTitle, Sub = data.BatterySub, TopCol = Color.FromArgb(104, 128, 142), BotCol = Color.FromArgb(20, 212, 228) },
-                    new { Cap = "GPU", Val = data.GpuTitle, Sub = data.GpuSub, TopCol = Color.FromArgb(50, 80, 70), BotCol = Color.FromArgb(22, 172, 108) }
+                    new { Cap = "CPU", Val = data.CpuTitle, Sub = data.CpuSub, TopCol = Color.FromArgb(66, 56, 98), BotCol = Color.FromArgb(132, 72, 235), Ring = false },
+                    new { Cap = "RAM", Val = data.RamTitle, Sub = data.RamSub, TopCol = Color.FromArgb(52, 72, 108), BotCol = Color.FromArgb(44, 106, 232), Ring = false },
+                    new { Cap = "Ổ CỨNG", Val = data.DiskTitle, Sub = data.DiskSub, TopCol = Color.FromArgb(54, 82, 94), BotCol = Color.FromArgb(16, 162, 190), Ring = false },
+                    new { Cap = "MÀN HÌNH", Val = data.ScreenTitle, Sub = data.ScreenSub, TopCol = Color.FromArgb(92, 60, 74), BotCol = Color.FromArgb(218, 72, 104), Ring = false },
+                    new { Cap = "PIN", Val = data.BatteryTitle, Sub = data.BatterySub, TopCol = Color.FromArgb(104, 128, 142), BotCol = Color.FromArgb(20, 212, 228), Ring = true },
+                    new { Cap = "GPU", Val = data.GpuTitle, Sub = data.GpuSub, TopCol = Color.FromArgb(50, 80, 70), BotCol = Color.FromArgb(22, 172, 108), Ring = false }
                 };
 
                 for (int i = 0; i < cards.Length; i++)
@@ -320,30 +442,36 @@ internal static class HardwareTester
 
                     using (var path = RoundRectPath(rect, 18))
                     using (var grad = new LinearGradientBrush(rect, cards[i].TopCol, cards[i].BotCol, LinearGradientMode.Vertical))
-                    {
                         g.FillPath(grad, path);
-                    }
-                    // Specular glossy top highlight
+
                     var glossRect = new Rectangle(cx + 2, cy + 2, cardW - 4, cardH / 2);
                     using (var gPath = RoundRectPath(glossRect, 16))
-                    using (var gBrush = new LinearGradientBrush(glossRect, Color.FromArgb(62, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), LinearGradientMode.Vertical))
-                    {
+                    using (var gBrush = new LinearGradientBrush(glossRect, Color.FromArgb(66, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), LinearGradientMode.Vertical))
                         g.FillPath(gBrush, gPath);
-                    }
+
                     DrawRoundRect(g, pCard, rect, 18);
 
                     int innerPad = (int)(20 * scale);
-                    g.DrawString(cards[i].Cap, fCap, bMuted, cx + innerPad, cy + (int)(18 * scale));
+                    g.DrawString(cards[i].Cap, fCap, bMuted, cx + innerPad, cy + (int)(16 * scale));
+
+                    int valW = cards[i].Ring ? (cardW - innerPad * 2 - (int)(86 * scale)) : (cardW - innerPad * 2);
                     g.DrawString(string.IsNullOrWhiteSpace(cards[i].Val) ? "—" : cards[i].Val, fVal, bWhite,
-                        new RectangleF(cx + innerPad, cy + (int)(48 * scale), cardW - innerPad * 2, (int)(62 * scale)));
+                        new RectangleF(cx + innerPad, cy + (int)(44 * scale), valW, (int)(66 * scale)));
+
+                    if (cards[i].Ring)
+                    {
+                        int rSize = (int)(74 * scale);
+                        DrawBatteryRing(g, new Rectangle(cx + cardW - innerPad - rSize, cy + (int)(36 * scale), rSize, rSize), data.BatteryPercent, fVal.FontFamily);
+                    }
+
                     g.DrawString(string.IsNullOrWhiteSpace(cards[i].Sub) ? "" : cards[i].Sub, fSub, bMuted,
-                        new RectangleF(cx + innerPad, cy + (int)(112 * scale), cardW - innerPad * 2, cardH - (int)(122 * scale)));
+                        new RectangleF(cx + innerPad, cy + (int)(114 * scale), cardW - innerPad * 2, cardH - (int)(122 * scale)));
                 }
 
                 // Bottom studio footer bar
                 int fy = h - footerH;
                 var fRect = new Rectangle(pad, fy, w - pad * 2, (int)(48 * scale));
-                FillRoundRect(g, Color.FromArgb(215, 12, 18, 26), fRect, 12);
+                FillRoundRect(g, Color.FromArgb(190, 14, 20, 30), fRect, 12);
                 DrawRoundRect(g, pCard, fRect, 12);
                 string foot = string.IsNullOrWhiteSpace(data.FooterNote)
                     ? "HOÀNG PHÁT 360  ·  Tổng đài: 1900.2018  ·  hoangphat360.vn  ·  CN Q.5 · CN Q.1 · CN Q.7"
