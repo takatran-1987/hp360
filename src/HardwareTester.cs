@@ -235,8 +235,9 @@ internal static class HardwareTester
         public int BarPercent { get; set; }
         public bool ShowRing { get; set; }
         public int? RingPercent { get; set; }
+        public int IconKind { get; set; }
 
-        public LiquidGlassCard(string caption, Color top, Color bottom, Color borderTint, bool showRing = false)
+        public LiquidGlassCard(string caption, Color top, Color bottom, Color borderTint, int iconKind, bool showRing = false)
         {
             Caption = caption;
             TagText = "";
@@ -245,6 +246,7 @@ internal static class HardwareTester
             TopColor = top;
             BottomColor = bottom;
             BorderTint = borderTint;
+            IconKind = iconKind;
             ShowRing = showRing;
             BarPercent = 0;
             DoubleBuffered = true;
@@ -290,7 +292,7 @@ internal static class HardwareTester
                     g.DrawString(TagText, fTag, Brushes.White, tRect.X + 7, tRect.Y + 3);
                 }
 
-                int valW = ShowRing ? Math.Max(80, Width - pad * 2 - 74) : (Width - pad * 2);
+                int valW = Math.Max(80, Width - pad * 2 - (ShowRing ? 74 : 56));
                 g.DrawString(string.IsNullOrWhiteSpace(ValueText) ? "—" : ValueText, fVal, Brushes.White,
                     new RectangleF(pad, 40, valW, 48));
 
@@ -303,6 +305,7 @@ internal static class HardwareTester
                 }
                 else
                 {
+                    DrawCardIcon(g, new Rectangle(Width - pad - 42, 42, 42, 42), IconKind);
                     int barY = Height - 52;
                     var barBg = new Rectangle(pad, barY, Math.Max(20, Width - pad * 2), 6);
                     FillRoundRect(g, Color.FromArgb(75, 0, 0, 0), barBg, 3);
@@ -316,6 +319,61 @@ internal static class HardwareTester
 
                 int subY = ShowRing ? (Height - 54) : (Height - 40);
                 g.DrawString(SubText ?? "", fSub, bSub, new RectangleF(pad, subY, Width - pad * 2, Height - subY - 8));
+            }
+        }
+    }
+
+    private static void DrawCardIcon(Graphics g, Rectangle box, int kind)
+    {
+        FillRoundRect(g, Color.FromArgb(42, 255, 255, 255), box, 10);
+        using (var border = new Pen(Color.FromArgb(85, 255, 255, 255), 1.2f))
+            DrawRoundRect(g, border, box, 10);
+
+        int cx = box.X + box.Width / 2;
+        int cy = box.Y + box.Height / 2;
+        int s = Math.Max(14, (int)(box.Width * 0.52f));
+        int x = cx - s / 2;
+        int y = cy - s / 2;
+        using (var pen = new Pen(Color.White, 1.8f))
+        {
+            if (kind == 0) // CPU chip
+            {
+                g.DrawRectangle(pen, x + 3, y + 3, s - 6, s - 6);
+                g.DrawRectangle(pen, x + 7, y + 7, s - 14, s - 14);
+                g.DrawLine(pen, x + 6, y, x + 6, y + 3);
+                g.DrawLine(pen, x + s - 6, y, x + s - 6, y + 3);
+                g.DrawLine(pen, x + 6, y + s - 3, x + 6, y + s);
+                g.DrawLine(pen, x + s - 6, y + s - 3, x + s - 6, y + s);
+                g.DrawLine(pen, x, y + 6, x + 3, y + 6);
+                g.DrawLine(pen, x, y + s - 6, x + 3, y + s - 6);
+                g.DrawLine(pen, x + s - 3, y + 6, x + s, y + 6);
+                g.DrawLine(pen, x + s - 3, y + s - 6, x + s, y + s - 6);
+            }
+            else if (kind == 1) // RAM stick
+            {
+                g.DrawRectangle(pen, x, y + 4, s, s - 8);
+                for (int k = 4; k <= s - 4; k += 5)
+                    g.DrawLine(pen, x + k, y + 8, x + k, y + s - 8);
+            }
+            else if (kind == 2) // SSD / Drive
+            {
+                g.DrawEllipse(pen, x + 2, y + 1, s - 4, 6);
+                g.DrawLine(pen, x + 2, y + 4, x + 2, y + s - 4);
+                g.DrawLine(pen, x + s - 2, y + 4, x + s - 2, y + s - 4);
+                g.DrawArc(pen, x + 2, y + s - 7, s - 4, 6, 0, 180);
+            }
+            else if (kind == 3) // Display / Monitor
+            {
+                g.DrawRectangle(pen, x, y + 2, s, s - 7);
+                g.DrawLine(pen, cx, y + s - 5, cx, y + s - 1);
+                g.DrawLine(pen, cx - 5, y + s - 1, cx + 5, y + s - 1);
+            }
+            else // GPU card
+            {
+                g.DrawRectangle(pen, x, y + 3, s, s - 6);
+                int r = Math.Max(4, s / 4);
+                g.DrawEllipse(pen, x + 3, cy - r / 2, r, r);
+                g.DrawEllipse(pen, x + s - r - 3, cy - r / 2, r, r);
             }
         }
     }
@@ -390,7 +448,7 @@ internal static class HardwareTester
                 int y = (int)(26 * scale);
                 string clock = DateTime.Now.ToString("HH:mm");
                 g.DrawString(clock, fClock, bWhite, pad, y - (int)(4 * scale));
-                int divX = pad + (int)(122 * scale);
+                int divX = pad + (int)(138 * scale);
                 g.DrawLine(pDiv, divX, y + 4, divX, y + (int)(40 * scale));
                 g.DrawString("HOANGPHAT360.VN BY TRẦN QUANG VŨ", fBrand, bWhite, divX + (int)(16 * scale), y + 2);
                 g.DrawString(DateTime.Now.ToString("dd/MM/yyyy") + "  ·  THÔNG SỐ PHẦN CỨNG THỰC TẾ", fDate, bMuted, divX + (int)(16 * scale), y + (int)(23 * scale));
@@ -454,14 +512,20 @@ internal static class HardwareTester
                     int innerPad = (int)(20 * scale);
                     g.DrawString(cards[i].Cap, fCap, bMuted, cx + innerPad, cy + (int)(16 * scale));
 
-                    int valW = cards[i].Ring ? (cardW - innerPad * 2 - (int)(86 * scale)) : (cardW - innerPad * 2);
-                    g.DrawString(string.IsNullOrWhiteSpace(cards[i].Val) ? "—" : cards[i].Val, fVal, bWhite,
-                        new RectangleF(cx + innerPad, cy + (int)(44 * scale), valW, (int)(66 * scale)));
+                    int icoSize = (int)(46 * scale);
+                    int valW = cards[i].Ring ? (cardW - innerPad * 2 - (int)(88 * scale)) : (cardW - innerPad * 2 - icoSize - (int)(12 * scale));
+                    string valStr = string.IsNullOrWhiteSpace(cards[i].Val) ? "—" : cards[i].Val;
+                    using (var fValFit = valStr.Length > 26 ? new Font("Segoe UI", 15.5f * scale, FontStyle.Bold) : new Font("Segoe UI", 19f * scale, FontStyle.Bold))
+                        g.DrawString(valStr, fValFit, bWhite, new RectangleF(cx + innerPad, cy + (int)(44 * scale), valW, (int)(66 * scale)));
 
                     if (cards[i].Ring)
                     {
                         int rSize = (int)(74 * scale);
                         DrawBatteryRing(g, new Rectangle(cx + cardW - innerPad - rSize, cy + (int)(36 * scale), rSize, rSize), data.BatteryPercent, fVal.FontFamily);
+                    }
+                    else
+                    {
+                        DrawCardIcon(g, new Rectangle(cx + cardW - innerPad - icoSize, cy + (int)(44 * scale), icoSize, icoSize), i);
                     }
 
                     g.DrawString(string.IsNullOrWhiteSpace(cards[i].Sub) ? "" : cards[i].Sub, fSub, bMuted,

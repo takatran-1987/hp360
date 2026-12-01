@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.7.0";
+    private const string AppVersion = "3.7.1";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -67,12 +67,12 @@ internal sealed class WinDesk : Form
     private readonly System.Windows.Forms.Timer clockTimer = new System.Windows.Forms.Timer { Interval = 15000 };
     private readonly HardwareTester.LiquidGlassCard[] glassCards = new[]
     {
-        new HardwareTester.LiquidGlassCard("CPU", Color.FromArgb(66, 56, 98), Color.FromArgb(132, 72, 235), Color.FromArgb(140, 182, 148, 255)),
-        new HardwareTester.LiquidGlassCard("RAM", Color.FromArgb(52, 72, 108), Color.FromArgb(44, 106, 232), Color.FromArgb(140, 130, 178, 255)),
-        new HardwareTester.LiquidGlassCard("Ổ CỨNG", Color.FromArgb(54, 82, 94), Color.FromArgb(16, 162, 190), Color.FromArgb(140, 103, 232, 249)),
-        new HardwareTester.LiquidGlassCard("MÀN HÌNH", Color.FromArgb(92, 60, 74), Color.FromArgb(218, 72, 104), Color.FromArgb(140, 253, 164, 175)),
-        new HardwareTester.LiquidGlassCard("PIN", Color.FromArgb(104, 128, 142), Color.FromArgb(20, 212, 228), Color.FromArgb(190, 135, 246, 255), true),
-        new HardwareTester.LiquidGlassCard("GPU", Color.FromArgb(50, 80, 70), Color.FromArgb(22, 172, 108), Color.FromArgb(140, 110, 231, 183))
+        new HardwareTester.LiquidGlassCard("CPU", Color.FromArgb(66, 56, 98), Color.FromArgb(132, 72, 235), Color.FromArgb(140, 182, 148, 255), 0),
+        new HardwareTester.LiquidGlassCard("RAM", Color.FromArgb(52, 72, 108), Color.FromArgb(44, 106, 232), Color.FromArgb(140, 130, 178, 255), 1),
+        new HardwareTester.LiquidGlassCard("Ổ CỨNG", Color.FromArgb(54, 82, 94), Color.FromArgb(16, 162, 190), Color.FromArgb(140, 103, 232, 249), 2),
+        new HardwareTester.LiquidGlassCard("MÀN HÌNH", Color.FromArgb(92, 60, 74), Color.FromArgb(218, 72, 104), Color.FromArgb(140, 253, 164, 175), 3),
+        new HardwareTester.LiquidGlassCard("PIN", Color.FromArgb(104, 128, 142), Color.FromArgb(20, 212, 228), Color.FromArgb(190, 135, 246, 255), 4, true),
+        new HardwareTester.LiquidGlassCard("GPU", Color.FromArgb(50, 80, 70), Color.FromArgb(22, 172, 108), Color.FromArgb(140, 110, 231, 183), 5)
     };
     private List<KeyValuePair<string, int>> lastBadges = new List<KeyValuePair<string, int>>();
     private readonly Dictionary<string, string> testChecklist = new Dictionary<string, string>
@@ -1101,11 +1101,10 @@ internal sealed class WinDesk : Form
                             ? "Có thể nâng cấp tối đa " + maxRam.ToString("0.#") + " GB (thêm +" + extraRam.ToString("0.#") + " GB)"
                             : "Đã đạt mức tối đa " + maxRam.ToString("0.#") + " GB (BIOS)")
                         : "Nâng cấp RAM: chưa xác định theo BIOS";
-                string ramSlots = modules.Count == 0 ? "" : "Đã gắn " + modules.Count + " khe";
-                if (ramSlots != "" && totalSlots >= modules.Count)
-                    ramSlots += " · Còn trống " + (totalSlots - modules.Count) + " khe";
-                else if (ramSlots != "")
-                    ramSlots += " · Khe trống: chưa rõ";
+                bool lpddr = ramTypes.Any(t => t.StartsWith("LPDDR", StringComparison.OrdinalIgnoreCase));
+                string ramSlots = (fixedRam || (lpddr && modules.Count >= 4))
+                    ? "RAM hàn onboard · Không có khe rời"
+                    : (modules.Count == 0 ? "" : "Đã gắn " + modules.Count + " khe" + (totalSlots >= modules.Count ? " · Còn trống " + (totalSlots - modules.Count) + " khe" : " · Khe trống: chưa rõ"));
                 string ramModules = ramSlots;
                 if (ramSpeeds.Length > 0) ramModules += " · " + string.Join(" / ", ramSpeeds) + " MT/s";
 
@@ -1225,13 +1224,13 @@ internal sealed class WinDesk : Form
             RenderHardwareCards(cards, data, null);
             report = string.Join("\r\n\r\n", data.Concat(snapshot.ExtraDetails).Select(item => item.Key + "\r\n" + item.Value));
             report += "\r\n\r\nSức khỏe ổ cứng\r\n" + snapshot.StorageHealth.Details + "\r\n\r\nThông số màn hình\r\n" + screensReport + "\r\n\r\nPin\r\n" + snapshot.Battery.Text;
-            lastCpuTitle = snapshot.Specs[0];
+            lastCpuTitle = snapshot.Specs[0].Replace("(R)", "").Replace("(TM)", "").Replace("  ", " ").Trim();
             lastCpuSub = snapshot.CpuOverview;
             lastRamTitle = snapshot.Specs[1];
             lastRamSub = string.Join("\r\n", new[] { snapshot.RamSlots, snapshot.RamUpgrade }.Where(v => !string.IsNullOrWhiteSpace(v)));
             lastDiskTitle = snapshot.Specs[2];
             lastDiskSub = string.Join("\r\n", new[] { snapshot.DiskNotes, snapshot.StorageHealth.Summary }.Where(v => !string.IsNullOrWhiteSpace(v)));
-            lastGpuTitle = snapshot.GpuSummary;
+            lastGpuTitle = snapshot.GpuSummary.Replace("(R)", "").Replace("(TM)", "").Replace("  ", " ").Trim();
             lastGpuSub = "Card đồ họa tích hợp / rời";
             lastScreenTitle = primaryScreen == null ? "Chưa đọc được" : primaryScreen.Resolution + " · " + primaryScreen.Refresh;
             lastScreenSub = primaryScreen == null ? "" : primaryScreen.Description;
