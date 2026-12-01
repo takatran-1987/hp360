@@ -300,8 +300,8 @@ internal static class HardwareTester
         };
 
         int checkRows = data.Checklist != null ? (int)Math.Ceiling(data.Checklist.Count / 2.0) : 0;
-        int height = 220 + specRows.Count * 38 + 64 + checkRows * 42 + 128;
-        if (height < 760) height = 760;
+        int height = 220 + specRows.Count * 38 + 64 + checkRows * 42 + 224;
+        if (height < 850) height = 850;
 
         var bmp = new Bitmap(width, height, PixelFormat.Format32bppArgb);
         using (var g = Graphics.FromImage(bmp))
@@ -333,7 +333,7 @@ internal static class HardwareTester
             using (var pBorder = new Pen(Color.FromArgb(50, 58, 82), 1f))
             {
                 int y = 26;
-                g.DrawString("HOANGPHAT360.VN  ·  PHIẾU KIỂM ĐỊNH PHẦN CỨNG", fBrand, bAccent, pad, y);
+                g.DrawString("HOANGPHAT360.VN by Trần Quang Vũ  ·  PHIẾU KIỂM ĐỊNH PHẦN CỨNG", fBrand, bAccent, pad, y);
                 string dateText = DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "  ·  v" + (data.AppVersion ?? "3.1.0");
                 SizeF dateSize = g.MeasureString(dateText, fSub);
                 g.DrawString(dateText, fSub, bMuted, width - pad - dateSize.Width, y);
@@ -426,6 +426,16 @@ internal static class HardwareTester
                 string note = string.IsNullOrWhiteSpace(data.ConditionNote) ? "Không có ghi chú thêm." : data.ConditionNote.Trim();
                 g.DrawString("Nhân viên test: " + tester, fKey, bWhite, pad + 14, y + 12);
                 g.DrawString("Ghi chú ngoại hình: " + note, fVal, bMuted, new RectangleF(pad + 14, y + 38, width - pad * 2 - 28, 28));
+
+                y += 88;
+                g.DrawLine(pBorder, pad, y, width - pad, y);
+                y += 12;
+                using (var fSmall = new Font("Segoe UI", 9.5f, FontStyle.Regular))
+                {
+                    g.DrawString("HOÀNG PHÁT 360  ·  Tổng đài: 1900.2018  ·  Website: hoangphat360.vn", fKey, bAccent, pad, y);
+                    g.DrawString("CN1: 358–360 Trần Hưng Đạo, P.2, Q.5 (0707.62.1818)   |   CN2: 114 Tôn Thất Tùng, P. Bến Thành, Q.1 (0707.67.1818)", fSmall, bMuted, pad, y + 24);
+                    g.DrawString("CN3: 485A Nguyễn Thị Thập, P. Tân Hưng, Q.7 (0907.610.620)   ·   Bảo hành & Hỗ trợ kỹ thuật 13:00–21:00", fSmall, bMuted, pad, y + 44);
+                }
             }
         }
         return bmp;
@@ -441,6 +451,31 @@ internal static class HardwareTester
         using (var bmp = RenderReportImage(data))
             bmp.Save(fullPath, ImageFormat.Png);
         return fullPath;
+    }
+
+    public static string BuildSalesPostText(ReportCardData data)
+    {
+        string model = string.IsNullOrWhiteSpace(data.MachineModel) ? Environment.MachineName : data.MachineModel.Trim();
+        string note = string.IsNullOrWhiteSpace(data.ConditionNote) ? "Máy đẹp, đã kiểm định kỹ mọi chức năng" : data.ConditionNote.Trim();
+        var lines = new List<string>
+        {
+            "💻 " + model,
+            "• CPU: " + CleanLine(data.Cpu),
+            "• RAM: " + CleanLine(data.Ram),
+            "• GPU: " + CleanLine(data.Gpu),
+            "• Ổ cứng: " + CleanLine(data.StorageHealth),
+            "• Màn hình: " + CleanLine(data.Screen),
+            "• Pin: " + CleanLine(data.Battery),
+            "• Tình trạng: " + note
+        };
+        if (!string.IsNullOrWhiteSpace(data.Serial))
+            lines.Add("• " + data.Serial.Trim());
+        lines.Add("———————————————");
+        lines.Add("🏪 HOÀNG PHÁT 360 · Tổng đài: 1900.2018 · hoangphat360.vn");
+        lines.Add("📍 CN1: 358–360 Trần Hưng Đạo, Q.5 (0707.62.1818)");
+        lines.Add("📍 CN2: 114 Tôn Thất Tùng, Q.1 (0707.67.1818)");
+        lines.Add("📍 CN3: 485A Nguyễn Thị Thập, Q.7 (0907.610.620)");
+        return string.Join("\r\n", lines);
     }
 
     public static void CopyReportImageToClipboard(ReportCardData data)
@@ -525,7 +560,7 @@ internal static class HardwareTester
             + ".actions{margin-top:20px;display:flex;gap:10px}.btn{background:#5940c2;color:#fff;border:0;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer}"
             + "@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;border:0;padding:0}.actions{display:none}}"
             + "</style></head><body><div class=\"sheet\">"
-            + "<div class=\"top\"><div><div class=\"brand\">HOANGPHAT360.VN</div><h1>Phiếu Kiểm Định Phần Cứng</h1>"
+            + "<div class=\"top\"><div><div class=\"brand\">HOANGPHAT360.VN by Trần Quang Vũ</div><h1>Phiếu Kiểm Định Phần Cứng</h1>"
             + "<div style=\"color:#4a5568;margin-top:4px\">" + WebUtility.HtmlEncode(data.MachineModel ?? "") + "</div></div>"
             + "<div class=\"meta\">Ngày test: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "<br>WinDesk v" + WebUtility.HtmlEncode(data.AppVersion ?? "") + "<br>NV test: " + WebUtility.HtmlEncode(tester) + "</div></div>"
             + "<h2>1. Kết quả test nhanh tại cửa hàng</h2>"
@@ -536,6 +571,12 @@ internal static class HardwareTester
             + "<h2>3. Thông số hệ thống chi tiết</h2>"
             + "<pre>" + WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(data.FullReportText) ? "Chưa đọc được thông số máy." : data.FullReportText) + "</pre>"
             + "<div class=\"actions\"><button class=\"btn\" onclick=\"window.print()\">In phiếu / Lưu PDF</button></div>"
+            + "<div style=\"margin-top:22px;padding-top:14px;border-top:1px solid #e6ebf5;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12.5px;color:#4a5568\">"
+            + "<div><strong style=\"color:#5940c2\">HOÀNG PHÁT 360 · Tổng đài: 1900.2018 · hoangphat360.vn</strong><br>"
+            + "CN1: 358–360 Trần Hưng Đạo, P.2, Q.5 (0707.62.1818)<br>"
+            + "CN2: 114 Tôn Thất Tùng, P. Bến Thành, Q.1 (0707.67.1818)<br>"
+            + "CN3: 485A Nguyễn Thị Thập, P. Tân Hưng, Q.7 (0907.610.620)</div>"
+            + "<img width=\"74\" height=\"74\" alt=\"QR HoangPhat360\" src=\"https://api.qrserver.com/v1/create-qr-code/?size=150x150&amp;data=https://hoangphat360.vn\"></div>"
             + "</div></body></html>";
 
         File.WriteAllText(fullPath, html, Encoding.UTF8);

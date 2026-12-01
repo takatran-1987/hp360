@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.2.0";
+    private const string AppVersion = "3.3.0";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -302,7 +302,20 @@ internal sealed class WinDesk : Form
             }
             catch (Exception ex) { status.Text = "Không xuất được phiếu HTML. " + ex.Message; }
         };
-        exportBar.Controls.AddRange(new Control[] { copyImgBtn, savePngBtn, exportHtmlBtn });
+        var salesBtn = new Button { Text = "Copy bài đăng / Báo giá Zalo", AutoSize = true, Height = 38, Padding = new Padding(12, 0, 12, 0) };
+        StyleButton(salesBtn, Color.FromArgb(13, 142, 179));
+        salesBtn.Click += (sender, args) =>
+        {
+            try
+            {
+                Clipboard.SetText(HardwareTester.BuildSalesPostText(BuildReportData()));
+                status.Text = "Đã copy cấu hình bán hàng! Dán Ctrl+V vào Zalo / Facebook.";
+                MessageBox.Show(this, "Đã copy bài đăng / báo giá chuẩn Hoàng Phát 360 vào Clipboard!\r\nMở Zalo hoặc Facebook bấm Ctrl + V để dán.", "HoangPhat360.Vn",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) { status.Text = "Không copy được bài đăng. " + ex.Message; }
+        };
+        exportBar.Controls.AddRange(new Control[] { copyImgBtn, salesBtn, savePngBtn, exportHtmlBtn });
 
         var driverBox = new MetricCard(SurfaceColor, SurfaceColor) { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(14, 12, 14, 12) };
         driverLabel = new Label
@@ -1084,7 +1097,7 @@ internal sealed class WinDesk : Form
             ApplyDriverResult(snapshot.DriverIssues);
             RenderHealthBadges(snapshot.Battery.Health, snapshot.StorageHealth, snapshot.DriverIssues.Count, snapshot.Activation);
             lastSerial = snapshot.DeviceSerial;
-            lastCpu = snapshot.Specs[0];
+            lastCpu = snapshot.Specs[0] + (string.IsNullOrWhiteSpace(snapshot.CpuOverview) ? "" : " (" + snapshot.CpuOverview.Replace("\r\n", " · ") + ")");
             lastRam = snapshot.Specs[1] + (snapshot.RamSlots != "" ? " · " + snapshot.RamSlots : "");
             lastGpu = snapshot.GpuSummary;
             lastScreen = primaryScreen == null ? "" : primaryScreen.Resolution + " · " + primaryScreen.Refresh;
