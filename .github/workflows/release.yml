@@ -43,6 +43,9 @@ jobs:
           Copy-Item .\dist\Start-WinDesk.ps1 (Join-Path $site 'Start-WinDesk.ps1') -Force
           Copy-Item .\dist\Start-WinDesk.ps1 (Join-Path $site 'go.ps1') -Force
           Copy-Item .\dist\index.html (Join-Path $site 'index.html') -Force
+          if (Test-Path .\dist\icon.png) {
+              Copy-Item .\dist\icon.png (Join-Path $site 'icon.png') -Force
+          }
           if (Test-Path .\dist\mac.sh) {
               $macText = (Get-Content -Raw -Encoding UTF8 .\dist\mac.sh) -replace "`r`n", "`n"
               [IO.File]::WriteAllText((Join-Path $site 'mac.sh'), $macText, (New-Object Text.UTF8Encoding($false)))

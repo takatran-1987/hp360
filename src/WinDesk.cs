@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.7.1";
+    private const string AppVersion = "3.7.2";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -107,6 +107,7 @@ internal sealed class WinDesk : Form
     {
         DoubleBuffered = true;
         Text = "Tổng quan hệ thống · " + AppVersion;
+        try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         Font = appFonts.Create();
         Disposed += (sender, args) =>
         {
