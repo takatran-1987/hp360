@@ -16,13 +16,14 @@
   --muted:#bac1d6;
   --accent:#5940c2;
   --green:#188048;
+  --amber:#a67012;
   --red:#b42c36;
 }
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;color:var(--text);font:14px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--canvas);overflow:hidden}
 .app{display:grid;grid-template-columns:204px 1fr;grid-template-rows:1fr 32px;height:100vh;width:100vw}
 
-/* Sidebar — giống hệt WinDesk */
+/* Sidebar giống hệt WinDesk */
 .sidebar{
   grid-row:1;grid-column:1;background:var(--surface);padding:26px 12px 12px;
   display:flex;flex-direction:column;gap:4px;border-right:1px solid rgba(255,255,255,.04);overflow-y:auto;
@@ -37,7 +38,7 @@ html,body{height:100%;margin:0;color:var(--text);font:14px/1.55 "Be Vietnam Pro"
 .nav-btn svg{width:17px;height:17px;flex-shrink:0;opacity:.92}
 .nav-sep{height:1px;background:rgba(255,255,255,.07);margin:10px 8px}
 
-/* Workspace — nền neon y hệt DashboardBackdrop của WinDesk */
+/* Workspace nền neon y hệt WinDesk */
 .workspace{
   grid-row:1;grid-column:2;display:flex;flex-direction:column;min-width:0;min-height:0;
   background:
@@ -47,7 +48,7 @@ html,body{height:100%;margin:0;color:var(--text);font:14px/1.55 "Be Vietnam Pro"
 }
 .header{
   display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;
-  padding:18px 24px 14px;flex-shrink:0;
+  padding:18px 24px 12px;flex-shrink:0;
 }
 .brand-sub{font-size:13px;color:var(--muted)}
 .brand-title{margin:2px 0 0;font-size:26px;font-weight:700;line-height:1.2;color:#fff}
@@ -70,26 +71,62 @@ html,body{height:100%;margin:0;color:var(--text);font:14px/1.55 "Be Vietnam Pro"
 .sec-title{margin:16px 0 10px;font-size:15px;font-weight:700;color:#fff}
 .sec-title:first-child{margin-top:4px}
 
-/* Cards giống MetricCard của WinDesk */
-.card{
-  background:rgba(28,31,44,.9);border-radius:12px;padding:16px 18px;
-  border:1px solid rgba(255,255,255,.06);margin-bottom:14px;
-}
+/* 3 Metric Cards giống WinDesk */
 .metrics-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
 .m-tile{
-  border-radius:12px;padding:16px 18px;color:#fff;min-height:132px;
+  border-radius:14px;padding:16px 18px;color:#fff;min-height:164px;
   display:flex;flex-direction:column;justify-content:space-between;
 }
-.m-tile.t1{background:linear-gradient(135deg,#3554d1,#1f3694)}
-.m-tile.t2{background:linear-gradient(135deg,#5f40c7,#3d268c)}
-.m-tile.t3{background:linear-gradient(135deg,#0d8db3,#0b5e80)}
-.m-tile .k{font-size:13px;opacity:.9;font-weight:600}
-.m-tile .big{font-size:30px;font-weight:700;line-height:1.15;margin:6px 0}
-.m-tile .note{font-size:12.5px;opacity:.88}
+.m-tile.t1{background:linear-gradient(135deg,rgb(115,49,198),rgb(66,30,147))}
+.m-tile.t2{background:linear-gradient(135deg,rgb(42,89,205),rgb(23,50,153))}
+.m-tile.t3{background:linear-gradient(135deg,rgb(178,56,80),rgb(129,40,62))}
+.m-head{display:flex;align-items:center;gap:12px}
+.m-ico{width:42px;height:42px;flex-shrink:0;display:flex;align-items:center;justify-content:center;opacity:.95}
+.m-mid{flex:1;min-width:0}
+.m-tile .k{font-size:15px;font-weight:700;line-height:1.2}
+.m-tile .spec{font-size:12.5px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.m-tile .big{font-size:30px;font-weight:700;line-height:1;flex-shrink:0;text-align:right}
+.m-bar{height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden;margin:12px 0 6px}
+.m-fill{height:100%;border-radius:999px;background:#fff;width:0%;transition:width .5s ease}
+.m-tile .note{font-size:12.5px;opacity:.9}
 
+/* Device Strip giống WinDesk */
 .device-strip{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;
-  background:rgba(28,31,44,.9);border-radius:12px;padding:14px 18px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  background:linear-gradient(90deg,#1c1f2c,#2a2e3e);border-radius:12px;padding:14px 18px;
+  border:1px solid rgba(255,255,255,.06);margin-bottom:12px;
+}
+.dev-left{display:flex;align-items:center;gap:14px;min-width:0}
+.dev-icon{
+  width:46px;height:46px;border-radius:10px;background:rgba(89,64,194,.22);color:#b7a8ff;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.dev-name{font-size:17px;font-weight:700;color:#fff}
+.dev-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.dev-right{text-align:right;font-size:12.5px;color:var(--muted)}
+
+/* Health Badges giống WinDesk 3.1.0 */
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.badge{
+  padding:5px 12px;border-radius:6px;font-size:12.5px;font-weight:700;color:#fff;background:var(--control);
+}
+.badge.ok{background:var(--green)}
+.badge.warn{background:var(--amber)}
+.badge.bad{background:var(--red)}
+
+/* 4-column Hardware Cards giống hệt overviewCards của WinDesk */
+.hw-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.hw-card{
+  background:rgba(28,31,44,.9);border-radius:12px;padding:14px 16px;
+  border:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:4px;min-width:0;
+}
+.hw-cap{font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:7px}
+.hw-cap svg{width:15px;height:15px;color:#9f8fff;flex-shrink:0}
+.hw-val{font-size:14.5px;font-weight:700;color:#fff;margin-top:4px;word-break:break-word;line-height:1.35}
+.hw-sub{font-size:12px;color:var(--muted);line-height:1.45;margin-top:2px}
+
+.card{
+  background:rgba(28,31,44,.9);border-radius:12px;padding:16px 18px;
   border:1px solid rgba(255,255,255,.06);margin-bottom:14px;
 }
 .cmd-inline{
@@ -121,7 +158,7 @@ video.cam.mirror{transform:scaleX(-1)}
 }
 .m-box.hit{background:var(--green);color:#fff}
 
-/* Status bar — giống hệt thanh status đáy WinDesk */
+/* Status bar đáy giống WinDesk */
 .statusbar{
   grid-row:2;grid-column:1 / span 2;background:var(--surface);color:var(--muted);
   display:flex;align-items:center;padding:0 18px;font-size:12.5px;
@@ -132,14 +169,14 @@ video.cam.mirror{transform:scaleX(-1)}
 .overlay{position:fixed;inset:0;z-index:9999;display:none;cursor:pointer;user-select:none}
 .overlay.open{display:block}
 .overlay-hud{
-  position:fixed;top:22px;left:22px;background:rgba(15,17,26,.8);color:#fff;
+  position:fixed;top:22px;left:22px;background:rgba(15,17,26,.82);color:#fff;
   padding:12px 16px;border-radius:8px;font-size:13.5px;pointer-events:none;
 }
 .touch-grid{display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(10,1fr);width:100vw;height:100vh;background:#0f111a;touch-action:none}
 .t-cell{border:1px solid #262c40}
 .t-cell.on{background:var(--green)}
 
-/* Responsive cho màn nhỏ / điện thoại */
+@media (max-width:1100px){.hw-grid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:860px){
   html,body{overflow:auto}
   .app{grid-template-columns:1fr;grid-template-rows:auto 1fr 32px;height:auto;min-height:100vh}
@@ -148,13 +185,14 @@ video.cam.mirror{transform:scaleX(-1)}
   .nav-sep{display:none}
   .workspace{grid-row:2;grid-column:1}
   .statusbar{grid-row:3;grid-column:1}
-  .metrics-3{grid-template-columns:1fr}
+  .metrics-3,.hw-grid{grid-template-columns:1fr}
+  .dev-right{text-align:left}
 }
 </style>
 </head>
 <body>
 <div class="app">
-  <!-- SIDEBAR GIỐNG HỆT WINDESK -->
+  <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <button class="nav-btn active" data-page="overview">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
@@ -187,7 +225,7 @@ video.cam.mirror{transform:scaleX(-1)}
     </button>
   </aside>
 
-  <!-- WORKSPACE NỀN NEON GIỐNG WINDESK -->
+  <!-- WORKSPACE -->
   <main class="workspace">
     <header class="header">
       <div>
@@ -195,57 +233,119 @@ video.cam.mirror{transform:scaleX(-1)}
         <h1 class="brand-title">Tổng quan hệ thống</h1>
       </div>
       <div class="actions">
-        <button class="btn" id="copyPsBtn" type="button">Copy lệnh PowerShell</button>
+        <button class="btn" id="refreshBtn" type="button">Làm mới</button>
+        <button class="btn" id="copyReportBtn" type="button">Sao chép</button>
         <a class="btn accent" href="./WinDesk.zip" download>Tải WinDesk (.zip)</a>
       </div>
     </header>
 
     <div class="page-wrap">
-      <!-- 1. TỔNG QUAN -->
+      <!-- 1. TỔNG QUAN (ĐẦY ĐỦ NHƯ WINDESK) -->
       <section class="page active" id="page-overview">
         <div class="metrics-3">
           <div class="m-tile t1">
-            <div class="k">Màn hình hiện tại</div>
-            <div class="big" id="ovRes">—</div>
-            <div class="note" id="ovDpr">Đang đọc độ phân giải…</div>
+            <div class="m-head">
+              <div class="m-ico"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/></svg></div>
+              <div class="m-mid"><div class="k">CPU</div><div class="spec" id="mCpuSpec">Đang đọc…</div></div>
+              <div class="big" id="mCpuVal">—</div>
+            </div>
+            <div><div class="m-bar"><div class="m-fill" id="mCpuBar"></div></div><div class="note" id="mCpuNote">Số luồng logic trình duyệt đọc được</div></div>
           </div>
           <div class="m-tile t2">
-            <div class="k">Tần số quét</div>
-            <div class="big" id="ovHz">—</div>
-            <div class="note" id="ovDepth">Đang đo khung hình thực tế…</div>
+            <div class="m-head">
+              <div class="m-ico"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 10v4M6 10v4M10 10v4"/></svg></div>
+              <div class="m-mid"><div class="k">Pin</div><div class="spec" id="mBatSpec">Đang kiểm tra…</div></div>
+              <div class="big" id="mBatVal">—</div>
+            </div>
+            <div><div class="m-bar"><div class="m-fill" id="mBatBar"></div></div><div class="note" id="mBatNote">Soi độ chai pin chi tiết trên app WinDesk</div></div>
           </div>
           <div class="m-tile t3">
-            <div class="k">Thiết bị / Luồng CPU</div>
-            <div class="big" id="ovCores">—</div>
-            <div class="note" id="ovPlatform">Đang nhận diện hệ điều hành…</div>
+            <div class="m-head">
+              <div class="m-ico"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+              <div class="m-mid"><div class="k">Màn hình</div><div class="spec" id="mScrSpec">Đang đo…</div></div>
+              <div class="big" id="mScrVal">—</div>
+            </div>
+            <div><div class="m-bar"><div class="m-fill" id="mScrBar"></div></div><div class="note" id="mScrNote">Tỷ lệ hiển thị &amp; độ sâu màu</div></div>
           </div>
         </div>
 
+        <!-- DEVICE STRIP GIỐNG WINDESK -->
+        <div class="device-strip">
+          <div class="dev-left">
+            <div class="dev-icon">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </div>
+            <div>
+              <div class="dev-name" id="devName">Đang nhận diện thiết bị…</div>
+              <div class="dev-sub" id="devSub">Đang đọc hệ điều hành, trình duyệt và kiến trúc CPU…</div>
+            </div>
+          </div>
+          <div class="dev-right" id="devRight">Đang kiểm tra kết nối mạng…</div>
+        </div>
+
+        <!-- DẢI 4 ĐÈN TRẠNG THÁI NHANH -->
+        <div class="badges" id="healthBadges"></div>
+
+        <!-- 8 THẺ THÔNG SỐ PHẦN CỨNG (4 CỘT GIỐNG WINDESK) -->
+        <div class="sec-title">Thông số phần cứng (đọc trực tiếp từ trình duyệt)</div>
+        <div class="hw-grid">
+          <div class="hw-card">
+            <div class="hw-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>CPU &amp; Kiến trúc</div>
+            <div class="hw-val" id="hwCpu">—</div>
+            <div class="hw-sub" id="hwCpuSub">Đang đọc…</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10v4M10 10v4M14 10v4M18 10v4"/></svg>RAM (Ước tính)</div>
+            <div class="hw-val" id="hwRam">—</div>
+            <div class="hw-sub" id="hwRamSub">Trình duyệt chỉ báo mức tối đa 8 GB</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/></svg>GPU (Card đồ họa)</div>
+            <div class="hw-val" id="hwGpu">—</div>
+            <div class="hw-sub" id="hwGpuSub">Đọc qua WebGL Renderer</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Màn hình</div>
+            <div class="hw-val" id="hwScr">—</div>
+            <div class="hw-sub" id="hwScrSub">Đang đọc…</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2"/></svg>Pin &amp; Nguồn</div>
+            <div class="hw-val" id="hwBat">—</div>
+            <div class="hw-sub" id="hwBatSub">Đang kiểm tra…</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Mạng &amp; Kết nối</div>
+            <div class="hw-val" id="hwNet">—</div>
+            <div class="hw-sub" id="hwNetSub">Đang đọc…</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>Thiết bị Audio / Cam</div>
+            <div class="hw-val" id="hwMedia">—</div>
+            <div class="hw-sub" id="hwMediaSub">Bấm Test Mic/Webcam để quét đủ tên</div>
+          </div>
+          <div class="hw-card">
+            <div class="hw-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>SSD · Serial · Độ chai Pin</div>
+            <div class="hw-val">Cần App WinDesk</div>
+            <div class="hw-sub">Trình duyệt chặn đọc SMART &amp; Serial. Dùng lệnh PowerShell bên dưới trên máy Windows.</div>
+          </div>
+        </div>
+
+        <!-- SOI SÂU WINDOWS + CHECKLIST -->
         <div class="device-strip">
           <div>
-            <div style="font-weight:700;font-size:15px">Soi sâu phần cứng Windows (Pin chai · SSD SMART · Khe RAM · Driver · Xuất phiếu Zalo)</div>
-            <div style="color:var(--muted);font-size:13px;margin-top:2px">Dán lệnh này vào PowerShell để tự tải và mở bản WinDesk mới nhất không cần cài đặt:</div>
+            <div style="font-weight:700;font-size:14.5px">Soi sâu phần cứng Windows (WinDesk 3.1.0)</div>
+            <div style="color:var(--muted);font-size:12.5px;margin-top:2px">Đọc chính xác CPU, khe RAM trống, sức khỏe SSD (SMART), độ chai pin, lỗi Driver &amp; xuất ảnh phiếu dán Zalo:</div>
           </div>
           <div class="row">
             <code class="cmd-inline" id="psCmd">irm https://laptop.hoangphat360.vn/go.ps1 | iex</code>
-            <button class="btn accent" id="copyPsBtn2" type="button">Sao chép</button>
+            <button class="btn accent" id="copyPsBtn" type="button">Copy lệnh</button>
           </div>
         </div>
 
         <div class="sec-title">Checklist test nhanh tại cửa hàng (bấm từng mục để đổi Đạt / Lỗi)</div>
         <div class="card">
           <div class="row" id="checkRow"></div>
-        </div>
-
-        <div class="sec-title">Mở nhanh bài test trực tiếp trên trình duyệt (Windows &amp; MacBook)</div>
-        <div class="card">
-          <div class="row">
-            <button class="btn accent" data-jump="screen">Test màn hình (7 màu)</button>
-            <button class="btn accent" data-jump="keyboard">Test bàn phím (Win / Mac)</button>
-            <button class="btn" data-jump="audio">Test Loa &amp; Micro</button>
-            <button class="btn" data-jump="webcam">Test Webcam</button>
-            <button class="btn" data-jump="mouse">Test Chuột &amp; Cảm ứng</button>
-          </div>
         </div>
       </section>
 
@@ -340,25 +440,24 @@ video.cam.mirror{transform:scaleX(-1)}
 
       <!-- 7. APP WINDOWS -->
       <section class="page" id="page-windesk">
-        <div class="sec-title">Ứng dụng WinDesk cho Windows (Soi sâu phần cứng &amp; Xuất phiếu test)</div>
+        <div class="sec-title">Ứng dụng WinDesk 3.1.0 cho Windows</div>
         <div class="card">
-          <p style="margin:0 0 12px;color:var(--muted)">Trình duyệt web không đọc được độ chai pin, sức khỏe SSD (SMART), khe RAM trống hay lỗi Driver. Trên máy Windows, dùng app WinDesk để kiểm tra trọn bộ và copy ảnh phiếu dán thẳng vào Zalo:</p>
+          <p style="margin:0 0 12px;color:var(--muted)">Trên máy Windows, chạy app WinDesk để soi sâu toàn bộ phần cứng mà trình duyệt bị khóa (CPU chính xác, số khe RAM trống, sức khỏe SSD SMART, độ chai pin / số lần sạc, Serial, lỗi Driver và xuất ảnh phiếu kiểm định dán thẳng vào Zalo):</p>
           <div class="row" style="margin-bottom:14px">
             <a class="btn accent" href="./WinDesk.zip" download>Tải bản nén WinDesk (.zip)</a>
             <a class="btn" href="./Start-WinDesk.ps1">Xem mã nguồn launcher</a>
           </div>
-          <div style="color:var(--muted);font-size:13px;margin-bottom:6px">Hoặc mở PowerShell dán lệnh này (tự cập nhật bản mới nhất, không bị Edge chặn):</div>
+          <div style="color:var(--muted);font-size:13px;margin-bottom:6px">Hoặc mở PowerShell dán lệnh này (tự tải bản mới nhất, không bị Edge chặn):</div>
           <div class="row">
             <code class="cmd-inline">irm https://laptop.hoangphat360.vn/go.ps1 | iex</code>
-            <button class="btn" id="copyPsBtn3" type="button">Copy lệnh</button>
+            <button class="btn" id="copyPsBtn2" type="button">Copy lệnh</button>
           </div>
         </div>
       </section>
     </div>
   </main>
 
-  <!-- STATUS BAR ĐÁY GIỐNG WINDESK -->
-  <footer class="statusbar" id="statusBar">HoangPhat360.Vn · Sẵn sàng kiểm tra máy trên trình duyệt.</footer>
+  <footer class="statusbar" id="statusBar">HoangPhat360.Vn · Đang đọc thông số thiết bị…</footer>
 </div>
 
 <!-- FULLSCREEN OVERLAYS -->
@@ -371,49 +470,174 @@ video.cam.mirror{transform:scaleX(-1)}
 <script>
 const statusEl = document.getElementById('statusBar');
 function setStatus(msg) { statusEl.textContent = msg; }
+let summaryReport = '';
 
-// Navigation
 function openPage(name) {
   document.querySelectorAll('#sidebar .nav-btn').forEach(b => b.classList.toggle('active', b.dataset.page === name));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + name));
 }
 document.querySelectorAll('#sidebar .nav-btn').forEach(b => b.onclick = () => openPage(b.dataset.page));
-document.querySelectorAll('[data-jump]').forEach(b => b.onclick = () => openPage(b.dataset.jump));
 
-// Copy PowerShell
-async function copyPs() {
-  const txt = document.getElementById('psCmd').textContent;
-  try {
-    await navigator.clipboard.writeText(txt);
-    setStatus('Đã sao chép lệnh PowerShell: ' + txt);
-  } catch (e) { alert('Copy thủ công: ' + txt); }
+async function copyText(txt, okMsg) {
+  try { await navigator.clipboard.writeText(txt); setStatus(okMsg); }
+  catch (e) { alert('Copy thủ công:\n' + txt); }
 }
-['copyPsBtn','copyPsBtn2','copyPsBtn3'].forEach(id => {
-  const el = document.getElementById(id);
-  if (el) el.onclick = copyPs;
-});
+document.getElementById('copyPsBtn').onclick = () => copyText(document.getElementById('psCmd').textContent, 'Đã sao chép lệnh PowerShell!');
+document.getElementById('copyPsBtn2').onclick = () => copyText(document.getElementById('psCmd').textContent, 'Đã sao chép lệnh PowerShell!');
+document.getElementById('copyReportBtn').onclick = () => copyText(summaryReport || 'Chưa đọc xong thông số.', 'Đã sao chép thông tin thiết bị.');
 
-// Overview metrics
-document.getElementById('ovRes').textContent = screen.width + ' × ' + screen.height;
-document.getElementById('ovDpr').textContent = 'Tỷ lệ hiển thị (DPI): ' + (window.devicePixelRatio || 1).toFixed(2) + 'x · ' + (screen.colorDepth || 24) + '-bit';
-document.getElementById('ovCores').textContent = (navigator.hardwareConcurrency || '?') + ' luồng';
-const ua = navigator.userAgent;
-const osName = /Mac/.test(ua) ? 'macOS / MacBook' : (/Windows/.test(ua) ? 'Windows PC' : (/Android|iPhone|iPad/.test(ua) ? 'Thiết bị di động' : 'Trình duyệt'));
-document.getElementById('ovPlatform').textContent = osName + (navigator.deviceMemory ? ' · RAM trình duyệt ~' + navigator.deviceMemory + ' GB' : '');
-(function measureHz() {
+function detectGpu() {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    if (!gl) return { name: 'Không hỗ trợ WebGL', vendor: '' };
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    if (ext) {
+      const renderer = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '';
+      const vendor = gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) || '';
+      const clean = renderer.replace(/^ANGLE \(([^,]+,\s*)?/, '').replace(/,\s*OpenGL.*\)$/, '').replace(/\)$/, '').trim();
+      return { name: clean || renderer || 'GPU tiêu chuẩn', vendor: vendor };
+    }
+    return { name: gl.getParameter(gl.RENDERER) || 'GPU WebGL', vendor: gl.getParameter(gl.VENDOR) || '' };
+  } catch (e) { return { name: 'Chưa đọc được', vendor: '' }; }
+}
+
+async function readAllSystemInfo() {
+  setStatus('Đang đọc thông số phần cứng trình duyệt…');
+  const ua = navigator.userAgent;
+  const cores = navigator.hardwareConcurrency || 0;
+  const dpr = window.devicePixelRatio || 1;
+  const phyW = Math.round(screen.width * dpr);
+  const phyH = Math.round(screen.height * dpr);
+  const gpu = detectGpu();
+
+  // OS & Architecture
+  let osLabel = /Mac/.test(ua) ? 'macOS / MacBook' : (/Windows/.test(ua) ? 'Windows PC' : (/Android/.test(ua) ? 'Android' : (/iPhone|iPad/.test(ua) ? 'iOS / iPadOS' : 'Thiết bị')));
+  let archLabel = /ARM|Apple/.test(gpu.name) ? 'Apple Silicon / ARM' : (/Win64|x64|WOW64|x86_64/.test(ua) ? 'x64 (64-bit)' : '64-bit');
+  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+    try {
+      const hi = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness', 'platform', 'platformVersion']);
+      if (hi.platform) osLabel = hi.platform + (hi.platformVersion ? ' (' + hi.platformVersion.split('.')[0] + ')' : '');
+      if (hi.architecture) archLabel = hi.architecture.toUpperCase() + (hi.bitness ? ' ' + hi.bitness + '-bit' : '');
+    } catch (e) {}
+  }
+
+  // CPU Card
+  document.getElementById('mCpuVal').textContent = cores ? cores + ' luồng' : '—';
+  document.getElementById('mCpuSpec').textContent = osLabel + ' · ' + archLabel;
+  document.getElementById('mCpuBar').style.width = Math.min(100, Math.max(18, (cores / 16) * 100)) + '%';
+  document.getElementById('hwCpu').textContent = (cores ? cores + ' luồng logic' : 'Chưa rõ');
+  document.getElementById('hwCpuSub').textContent = 'Kiến trúc: ' + archLabel + ' · ' + osLabel;
+
+  // RAM Card
+  const mem = navigator.deviceMemory;
+  document.getElementById('hwRam').textContent = mem ? ('≥ ' + mem + ' GB RAM') : 'Trình duyệt ẩn RAM';
+  document.getElementById('hwRamSub').textContent = mem >= 8 ? 'Trình duyệt giới hạn báo tối đa 8 GB (xem dung lượng thật trên WinDesk)' : 'Ước tính từ bộ nhớ thiết bị';
+
+  // GPU Card
+  document.getElementById('hwGpu').textContent = gpu.name;
+  document.getElementById('hwGpuSub').textContent = gpu.vendor ? ('Hãng: ' + gpu.vendor) : 'Đọc trực tiếp qua WebGL';
+
+  // Screen Card
+  document.getElementById('hwScr').textContent = screen.width + ' × ' + screen.height + ' (CSS)';
+  document.getElementById('hwScrSub').textContent = 'Thực tế ~' + phyW + ' × ' + phyH + ' px · DPI ' + dpr.toFixed(2) + 'x · ' + (screen.colorDepth || 24) + '-bit';
+  document.getElementById('mScrNote').textContent = 'Độ phân giải ~' + phyW + '×' + phyH + ' · DPI ' + dpr.toFixed(2) + 'x';
+
+  // Device Strip
+  document.getElementById('devName').textContent = osLabel + ' · ' + gpu.name;
+  document.getElementById('devSub').textContent = 'Kiến trúc: ' + archLabel + ' · ' + (cores ? cores + ' luồng CPU' : '') + ' · Ngôn ngữ: ' + (navigator.language || 'vi');
+
+  // Network
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  const online = navigator.onLine;
+  document.getElementById('hwNet').textContent = online ? 'Đang kết nối (Online)' : 'Mất mạng (Offline)';
+  const netExtra = conn ? ((conn.effectiveType ? conn.effectiveType.toUpperCase() : '') + (conn.downlink ? ' · ~' + conn.downlink + ' Mbps' : '') + (conn.rtt ? ' · Ping ' + conn.rtt + 'ms' : '')) : 'Wi-Fi / Ethernet đang hoạt động';
+  document.getElementById('hwNetSub').textContent = netExtra;
+  document.getElementById('devRight').innerHTML = (online ? 'Mạng: Trực tuyến' : 'Mạng: Ngoại tuyến') + '<br>' + netExtra;
+
+  // Media devices count
+  let mediaSummary = 'Chưa quét';
+  if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+    try {
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const cams = devs.filter(d => d.kind === 'videoinput').length;
+      const mics = devs.filter(d => d.kind === 'audioinput').length;
+      const spks = devs.filter(d => d.kind === 'audiooutput').length;
+      mediaSummary = cams + ' Webcam · ' + mics + ' Micro · ' + spks + ' Loa';
+      document.getElementById('hwMedia').textContent = mediaSummary;
+      document.getElementById('hwMediaSub').textContent = 'Có sẵn thiết bị — vào tab Loa/Micro & Webcam để test trực tiếp';
+    } catch (e) { document.getElementById('hwMedia').textContent = 'Cần cấp quyền trình duyệt'; }
+  }
+
+  // Battery API (Chrome / Edge / Cốc Cốc)
+  let batBadge = { text: 'Pin: Trình duyệt không báo', cls: '' };
+  let batText = 'Không hỗ trợ trên trình duyệt này (Safari)';
+  if (navigator.getBattery) {
+    try {
+      const b = await navigator.getBattery();
+      const pct = Math.round(b.level * 100);
+      const chg = b.charging ? 'Đang cắm sạc' : 'Đang dùng pin';
+      document.getElementById('mBatVal').textContent = pct + '%';
+      document.getElementById('mBatSpec').textContent = chg;
+      document.getElementById('mBatBar').style.width = pct + '%';
+      document.getElementById('hwBat').textContent = pct + '% · ' + chg;
+      document.getElementById('hwBatSub').textContent = 'Để xem độ chai pin (%) & số lần sạc, chạy WinDesk (.exe) trên Windows';
+      batText = pct + '% (' + chg + ')';
+      batBadge = { text: 'Pin: ' + pct + '% (' + (b.charging ? 'Đang sạc' : 'Dùng pin') + ')', cls: pct >= 50 ? 'ok' : (pct >= 20 ? 'warn' : 'bad') };
+    } catch (e) {}
+  } else {
+    document.getElementById('mBatVal').textContent = 'N/A';
+    document.getElementById('mBatSpec').textContent = 'Safari ẩn thông tin pin';
+    document.getElementById('hwBat').textContent = 'Trình duyệt ẩn';
+    document.getElementById('hwBatSub').textContent = 'Mở bằng Chrome/Edge/Cốc Cốc hoặc chạy WinDesk trên Windows';
+  }
+
+  // Measure Hz
   let frames = 0, start = performance.now();
   function tick(now) {
     frames++;
-    if (now - start >= 1000) {
+    if (now - start >= 800) {
       const hz = Math.round(frames * 1000 / (now - start));
-      document.getElementById('ovHz').textContent = '~' + hz + ' Hz';
-      document.getElementById('ovDepth').textContent = hz >= 100 ? 'Màn hình tần số quét cao' : 'Màn hình tiêu chuẩn';
+      document.getElementById('mScrVal').textContent = '~' + hz + ' Hz';
+      document.getElementById('mScrSpec').textContent = screen.width + ' × ' + screen.height + ' (CSS) · ' + (hz >= 100 ? 'Màn tần số cao' : 'Màn tiêu chuẩn');
+      document.getElementById('mScrBar').style.width = Math.min(100, Math.round((hz / 144) * 100)) + '%';
+
+      // Render 4 health badges
+      const badges = [
+        batBadge,
+        { text: 'Màn hình: ~' + hz + ' Hz', cls: hz >= 100 ? 'ok' : 'ok' },
+        { text: 'GPU: ' + (gpu.name.length > 26 ? gpu.name.slice(0, 26) + '…' : gpu.name), cls: 'ok' },
+        { text: online ? 'Mạng: Online' : 'Mạng: Offline', cls: online ? 'ok' : 'bad' }
+      ];
+      const box = document.getElementById('healthBadges');
+      box.innerHTML = '';
+      badges.forEach(item => {
+        const s = document.createElement('span');
+        s.className = 'badge ' + item.cls;
+        s.textContent = item.text;
+        box.appendChild(s);
+      });
+
+      summaryReport = [
+        'HoangPhat360.Vn · Báo cáo nhanh trình duyệt',
+        'Hệ điều hành: ' + osLabel + ' (' + archLabel + ')',
+        'CPU: ' + (cores ? cores + ' luồng logic' : 'Chưa rõ'),
+        'RAM: ' + (mem ? '≥ ' + mem + ' GB' : 'Chưa rõ'),
+        'GPU: ' + gpu.name,
+        'Màn hình: ~' + phyW + 'x' + phyH + ' px · ~' + hz + ' Hz · DPI ' + dpr.toFixed(2) + 'x',
+        'Pin: ' + batText,
+        'Thiết bị Media: ' + mediaSummary,
+        'Mạng: ' + (online ? 'Online' : 'Offline') + ' (' + netExtra + ')'
+      ].join('\n');
+      setStatus('Đã đọc xong thông số thiết bị · ' + new Date().toLocaleTimeString('vi-VN'));
       return;
     }
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
-})();
+}
+readAllSystemInfo();
+document.getElementById('refreshBtn').onclick = readAllSystemInfo;
 
 // Screen Test
 const screenModes = [
@@ -426,33 +650,29 @@ const screenModes = [
   { bg: 'linear-gradient(90deg,red,yellow,lime,cyan,blue,magenta,white,black)', name: '7/7 · DẢI MÀU (Soi chuyển sắc)' }
 ];
 let scrIdx = 0, scrHudVisible = true;
-const scrOverlay = document.getElementById('screenOverlay');
-const scrHud = document.getElementById('screenHud');
+const scrOverlay = document.getElementById('screenOverlay'), scrHud = document.getElementById('screenHud');
 function renderScreenMode() {
   const m = screenModes[scrIdx];
   scrOverlay.style.background = m.bg;
   scrHud.style.display = scrHudVisible ? 'block' : 'none';
   scrHud.innerHTML = '<strong>' + m.name + '</strong><br><span style="opacity:.8">Click / Space: màu tiếp · H: ẩn chữ · Esc: thoát</span>';
 }
-function openScreenTest(startIndex) {
-  scrIdx = startIndex || 0; scrHudVisible = true; renderScreenMode();
+function openScreenTest(i) {
+  scrIdx = i || 0; scrHudVisible = true; renderScreenMode();
   scrOverlay.classList.add('open');
   if (scrOverlay.requestFullscreen) scrOverlay.requestFullscreen().catch(() => {});
-  setStatus('Đang chạy Test màn hình toàn màn hình…');
 }
 function closeScreenTest() {
   scrOverlay.classList.remove('open');
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
-  setStatus('Đã thoát Test màn hình.');
 }
 document.getElementById('startScreenBtn').onclick = () => openScreenTest(0);
 document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => openScreenTest(parseInt(b.dataset.color, 10)));
 scrOverlay.onclick = () => { if (scrIdx + 1 >= screenModes.length) closeScreenTest(); else { scrIdx++; renderScreenMode(); } };
 
 // Keyboard
-let kbLayout = /Mac/.test(ua) ? 'mac' : 'win';
-const testedKeys = new Set();
-const kbEls = new Map();
+let kbLayout = /Mac/.test(navigator.userAgent) ? 'mac' : 'win';
+const testedKeys = new Set(), kbEls = new Map();
 function buildKeyboard() {
   const isMac = kbLayout === 'mac';
   document.getElementById('kbWinBtn').classList.toggle('accent', !isMac);
@@ -569,7 +789,6 @@ document.getElementById('micStartBtn').onclick = async () => {
     document.getElementById('micStatus').textContent = 'Micro đang hoạt động — hãy nói thử!';
     document.getElementById('micRecBtn').disabled = false;
     document.getElementById('micStopBtn').disabled = false;
-    setStatus('Đang kiểm tra Micro…');
     function draw() {
       micAnim = requestAnimationFrame(draw);
       analyser.getByteFrequencyData(data);
@@ -619,7 +838,6 @@ document.getElementById('camStartBtn').onclick = async () => {
     const s = track.getSettings ? track.getSettings() : {};
     document.getElementById('camInfo').textContent = (track.label || 'Webcam') + (s.width ? ' · ' + s.width + '×' + s.height : '');
     document.getElementById('camStopBtn').disabled = false;
-    setStatus('Đang bật Webcam kiểm tra…');
   } catch (e) { document.getElementById('camInfo').textContent = 'Không mở được webcam: ' + e.message; }
 };
 document.getElementById('camMirrorBtn').onclick = () => camVideo.classList.toggle('mirror');
@@ -685,7 +903,7 @@ touchGrid.addEventListener('pointerdown', e => { touchDown = true; markTouchPoin
 touchGrid.addEventListener('pointermove', e => { if (touchDown) markTouchPoint(e.clientX, e.clientY); });
 window.addEventListener('pointerup', () => touchDown = false);
 
-// Checklist pills
+// Checklist
 ['Màn hình','Bàn phím','Loa','Micro','Webcam','Chuột / Cảm ứng','Ngoại hình'].forEach(name => {
   let state = 0;
   const b = document.createElement('button');
