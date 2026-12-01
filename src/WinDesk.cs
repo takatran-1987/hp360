@@ -15,7 +15,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.0.0";
+    private const string AppVersion = "3.0.1";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -23,13 +23,13 @@ internal sealed class WinDesk : Form
     private static readonly Color SecondaryTextColor = Color.FromArgb(186, 193, 214);
     private static readonly Color AccentColor = Color.FromArgb(89, 64, 194);
     private readonly Label status = new Label { Dock = DockStyle.Bottom, Height = 32, Padding = new Padding(18, 5, 0, 0) };
-    private readonly TableLayoutPanel cards = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top };
+    private readonly TableLayoutPanel cards = new SmoothGrid { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top };
     private readonly Button refresh = new Button { Text = "Làm mới", AutoSize = true };
     private readonly Button update = new Button { Text = "Cập nhật app", AutoSize = true };
     private readonly Button copy = new Button { Text = "Sao chép", AutoSize = true, Enabled = false };
     private readonly AppFonts appFonts = new AppFonts();
     private readonly ToolTip detailsTip = new ToolTip { InitialDelay = 400, AutoPopDelay = 12000, ShowAlways = true };
-    private readonly TableLayoutPanel overviewCards = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top };
+    private readonly TableLayoutPanel overviewCards = new SmoothGrid { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top };
     private readonly Label overviewStatus = new Label { Dock = DockStyle.Top, Height = 40, TextAlign = ContentAlignment.MiddleLeft,
         Padding = new Padding(5, 0, 5, 0), AutoEllipsis = true };
     private readonly Label[] metricSpecs = new Label[3];
@@ -41,7 +41,7 @@ internal sealed class WinDesk : Form
     private readonly Label deviceDetails = new Label { Dock = DockStyle.Fill, AutoEllipsis = true };
     private readonly Label batteryText = new Label { Dock = DockStyle.Fill, Padding = new Padding(16, 8, 4, 6) };
     private readonly BatteryRing batteryRing = new BatteryRing { Dock = DockStyle.Left, Width = 132 };
-    private readonly Panel screenCards = new Panel { Dock = DockStyle.Top, AutoSize = true };
+    private readonly Panel screenCards = new SmoothPanel { Dock = DockStyle.Top, AutoSize = true };
     private string report;
     private string lastReading = "";
     private string driverSummary = "Chưa quét lỗi driver.";
@@ -55,6 +55,16 @@ internal sealed class WinDesk : Form
         { "Ngoại hình", "Chưa test" }
     };
 
+    protected override CreateParams CreateParams
+    {
+        get
+        {
+            var cp = base.CreateParams;
+            cp.ExStyle |= 0x02000000;
+            return cp;
+        }
+    }
+
     [STAThread]
     private static void Main()
     {
@@ -65,6 +75,7 @@ internal sealed class WinDesk : Form
 
     private WinDesk()
     {
+        DoubleBuffered = true;
         Text = "Tổng quan hệ thống · " + AppVersion;
         Font = appFonts.Create();
         Disposed += (sender, args) =>
@@ -113,7 +124,7 @@ internal sealed class WinDesk : Form
         AddShortcut(shortcuts, "DxDiag", "dxdiag.exe");
         AddShortcut(shortcuts, "PowerShell", @"WindowsPowerShell\v1.0\powershell.exe");
 
-        var overview = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14) };
+        var overview = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14) };
         overviewStatus.ForeColor = SecondaryTextColor;
         overview.Controls.Add(overviewStatus);
         overview.Controls.Add(overviewCards);
@@ -122,7 +133,7 @@ internal sealed class WinDesk : Form
         overview.Controls.Add(CreateDeviceStrip());
         overview.Controls.Add(CreateMetrics());
 
-        var content = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14) };
+        var content = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14) };
         var batteryCard = new MetricCard(SurfaceColor, SurfaceColor) { Dock = DockStyle.Top, Height = 180,
             Padding = new Padding(12, 12, 12, 12) };
         batteryText.ForeColor = TextColor;
@@ -141,7 +152,7 @@ internal sealed class WinDesk : Form
 
         var testPage = CreateTestPage();
 
-        var toolsPage = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14), Visible = false };
+        var toolsPage = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14), Visible = false };
         toolsPage.Controls.Add(shortcuts);
         toolsPage.Controls.Add(Heading("Mở nhanh công cụ"));
 
@@ -155,13 +166,16 @@ internal sealed class WinDesk : Form
             NavigationButton("Công cụ Windows", "\uE8B7")
         };
         var pages = new[] { overview, content, testPage, toolsPage };
+        var workspace = new DashboardBackdrop { Dock = DockStyle.Fill };
         Action<int> selectTab = selected =>
         {
+            workspace.SuspendLayout();
             for (int i = 0; i < tabs.Length; i++)
             {
                 pages[i].Visible = i == selected;
                 tabs[i].BackColor = i == selected ? AccentColor : navigation.BackColor;
             }
+            workspace.ResumeLayout(true);
         };
         for (int i = tabs.Length - 1; i >= 0; i--)
         {
@@ -171,9 +185,10 @@ internal sealed class WinDesk : Form
         }
         selectTab(0);
 
-        var workspace = new DashboardBackdrop { Dock = DockStyle.Fill };
-        foreach (Control panel in new Control[] { overview, content, testPage, toolsPage, header, heading, actions, overviewCards, cards, screenCards })
+        foreach (Control panel in new Control[] { header, heading, actions })
             panel.BackColor = Color.Transparent;
+        foreach (Control panel in new Control[] { overview, content, testPage, toolsPage, overviewCards, cards, screenCards })
+            panel.BackColor = CanvasColor;
         workspace.Controls.Add(toolsPage);
         workspace.Controls.Add(testPage);
         workspace.Controls.Add(content);
@@ -195,7 +210,7 @@ internal sealed class WinDesk : Form
 
     private Panel CreateTestPage()
     {
-        var page = new Panel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14), Visible = false };
+        var page = new SmoothPanel { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(20, 12, 14, 14), Visible = false };
 
         var checklistFlow = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, BackColor = Color.Transparent, Padding = new Padding(0, 4, 0, 8) };
         foreach (string itemName in testChecklist.Keys.ToList())
@@ -409,6 +424,22 @@ internal sealed class WinDesk : Form
         button.BackColor = background;
         button.ForeColor = TextColor;
         button.Cursor = Cursors.Hand;
+    }
+
+    private sealed class SmoothPanel : Panel
+    {
+        public SmoothPanel()
+        {
+            DoubleBuffered = true;
+        }
+    }
+
+    private sealed class SmoothGrid : TableLayoutPanel
+    {
+        public SmoothGrid()
+        {
+            DoubleBuffered = true;
+        }
     }
 
     private sealed class DashboardBackdrop : Panel
