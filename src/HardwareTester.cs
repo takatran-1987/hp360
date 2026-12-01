@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -16,6 +18,182 @@ internal static class HardwareTester
     private static SoundPlayer activePlayer;
     private static MemoryStream activeStream;
 
+    public sealed class StorageHealthInfo
+    {
+        public string Summary;
+        public string Details;
+        public int Level; // 0 = unknown, 1 = good, 2 = warn, 3 = bad
+    }
+
+    public static StorageHealthInfo ReadStorageHealth()
+    {
+        var lines = new List<string>();
+        int worstLevel = 0;
+
+        // 1. Try Windows 10/11 Storage WMI (MSFT_PhysicalDisk + MSFT_StorageReliabilityCounter)
+        try
+        {
+            var reliabilityById = new Dictionary<string, ManagementObject>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                using (var relSearcher = new ManagementObjectSearcher(
+                    @"root\Microsoft\Windows\Storage",
+                    "SELECT DeviceId, Temperature, Wear, PowerOnHours, ReadErrorsTotal, WriteErrorsTotal FROM MSFT_StorageReliabilityCounter"))
+                using (var relResults = relSearcher.Get())
+                {
+                    foreach (ManagementObject rel in relResults)
+                    {
+                        string id = Convert.ToString(rel["DeviceId"]);
+                        if (!string.IsNullOrWhiteSpace(id) && !reliabilityById.ContainsKey(id))
+                            reliabilityById[id] = rel;
+                        else
+                            rel.Dispose();
+                    }
+                }
+            }
+            catch { }
+
+            using (var searcher = new ManagementObjectSearcher(
+                @"root\Microsoft\Windows\Storage",
+                "SELECT DeviceId, FriendlyName, MediaType, BusType, HealthStatus, Size FROM MSFT_PhysicalDisk"))
+            using (var results = searcher.Get())
+            {
+                foreach (ManagementObject disk in results)
+                {
+                    using (disk)
+                    {
+                        string id = Convert.ToString(disk["DeviceId"]);
+                        string name = Convert.ToString(disk["FriendlyName"]);
+                        if (string.IsNullOrWhiteSpace(name)) name = "Ổ đĩa";
+                        int health = SafeInt(disk["HealthStatus"], -1);
+                        int media = SafeInt(disk["MediaType"], 0);
+                        string mediaText = media == 4 ? "SSD" : (media == 3 ? "HDD" : "Ổ lưu trữ");
+                        ulong sizeBytes = SafeULong(disk["Size"], 0);
+                        string sizeText = sizeBytes > 0 ? (sizeBytes / 1073741824.0).ToString("0") + " GiB" : "";
+
+                        string statusText = health == 0 ? "Tốt (Healthy)"
+                            : (health == 1 ? "Cảnh báo (Warning)"
+                            : (health == 2 ? "Lỗi (Unhealthy)" : "Chưa rõ"));
+                        int level = health == 0 ? 1 : (health == 1 ? 2 : (health == 2 ? 3 : 0));
+
+                        var extras = new List<string>();
+                        extras.Add(mediaText);
+                        if (sizeText.Length > 0) extras.Add(sizeText);
+                        extras.Add(statusText);
+
+                        ManagementObject rel;
+                        if (!string.IsNullOrWhiteSpace(id) && reliabilityById.TryGetValue(id, out rel))
+                        {
+                            int wear = SafeInt(rel["Wear"], -1);
+                            if (wear >= 0 && wear <= 100)
+                            {
+                                int lifeLeft = 100 - wear;
+                                extras.Add("Tuổi thọ: " + lifeLeft + "%");
+                                if (lifeLeft < 50 && level < 3) level = 3;
+                                else if (lifeLeft < 80 && level < 2) level = 2;
+                            }
+                            int temp = SafeInt(rel["Temperature"], -1);
+                            if (temp > 0 && temp < 120) extras.Add(temp + "°C");
+                            long hours = SafeLong(rel["PowerOnHours"], -1);
+                            if (hours >= 0) extras.Add(hours + " giờ chạy");
+                        }
+
+                        if (level > worstLevel) worstLevel = level;
+                        lines.Add(name.Trim() + " · " + string.Join(" · ", extras));
+                    }
+                }
+            }
+
+            foreach (var rel in reliabilityById.Values) rel.Dispose();
+        }
+        catch { }
+
+        // 2. Fallback to Win32_DiskDrive if Storage namespace returned nothing
+        if (lines.Count == 0)
+        {
+            try
+            {
+                using (var searcher = new ManagementObjectSearcher(
+                    @"root\cimv2",
+                    "SELECT Model, Size, Status FROM Win32_DiskDrive"))
+                using (var results = searcher.Get())
+                {
+                    foreach (ManagementObject disk in results)
+                    {
+                        using (disk)
+                        {
+                            string model = Convert.ToString(disk["Model"]);
+                            string status = Convert.ToString(disk["Status"]);
+                            ulong sizeBytes = SafeULong(disk["Size"], 0);
+                            string sizeText = sizeBytes > 0 ? (sizeBytes / 1073741824.0).ToString("0") + " GiB" : "";
+                            bool ok = string.Equals(status, "OK", StringComparison.OrdinalIgnoreCase);
+                            int level = ok ? 1 : 2;
+                            if (level > worstLevel) worstLevel = level;
+                            lines.Add((string.IsNullOrWhiteSpace(model) ? "Ổ đĩa" : model.Trim())
+                                + (sizeText.Length > 0 ? " · " + sizeText : "")
+                                + " · " + (ok ? "Tốt (OK)" : status));
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // 3. Check SMART FailurePredictStatus if permitted
+        try
+        {
+            using (var searcher = new ManagementObjectSearcher(
+                @"root\wmi",
+                "SELECT PredictFailure FROM MSStorageDriver_FailurePredictStatus"))
+            using (var results = searcher.Get())
+            {
+                foreach (ManagementObject item in results)
+                {
+                    using (item)
+                    {
+                        if (item["PredictFailure"] is bool && (bool)item["PredictFailure"])
+                        {
+                            worstLevel = 3;
+                            lines.Add("CẢNH BÁO SMART: Phát hiện ổ cứng có nguy cơ lỗi sớm!");
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+
+        string summary = worstLevel == 1 ? "Ổ cứng: Tốt"
+            : (worstLevel == 2 ? "Ổ cứng: Cảnh báo"
+            : (worstLevel == 3 ? "Ổ cứng: Nguy cơ lỗi" : "Ổ cứng: Chưa rõ"));
+        return new StorageHealthInfo
+        {
+            Summary = summary,
+            Details = lines.Count > 0 ? string.Join("\r\n", lines) : "Không đọc được thông tin sức khỏe ổ cứng.",
+            Level = worstLevel
+        };
+    }
+
+    private static int SafeInt(object value, int fallback)
+    {
+        if (value == null) return fallback;
+        try { return Convert.ToInt32(value); }
+        catch { return fallback; }
+    }
+
+    private static long SafeLong(object value, long fallback)
+    {
+        if (value == null) return fallback;
+        try { return Convert.ToInt64(value); }
+        catch { return fallback; }
+    }
+
+    private static ulong SafeULong(object value, ulong fallback)
+    {
+        if (value == null) return fallback;
+        try { return Convert.ToUInt64(value); }
+        catch { return fallback; }
+    }
+
     public static void ShowScreenTest(Form owner)
     {
         using (var form = new ScreenTestForm())
@@ -25,6 +203,12 @@ internal static class HardwareTester
     public static void ShowKeyboardTest(Form owner, Font baseFont)
     {
         using (var form = new KeyboardTestForm(baseFont))
+            form.ShowDialog(owner);
+    }
+
+    public static void ShowTouchTest(Form owner)
+    {
+        using (var form = new TouchTestForm())
             form.ShowDialog(owner);
     }
 
@@ -80,33 +264,251 @@ internal static class HardwareTester
         return issues;
     }
 
-    public static string ExportReportHtml(
-        string appVersion,
-        string machineModel,
-        string reportText,
-        IEnumerable<KeyValuePair<string, string>> checklist,
-        string driverSummary)
+    public sealed class ReportCardData
+    {
+        public string AppVersion;
+        public string MachineModel;
+        public string Serial;
+        public string Cpu;
+        public string Ram;
+        public string Gpu;
+        public string Screen;
+        public string Battery;
+        public string StorageHealth;
+        public string DriverSummary;
+        public string TesterName;
+        public string ConditionNote;
+        public string FullReportText;
+        public List<KeyValuePair<string, string>> Checklist;
+        public List<KeyValuePair<string, int>> Badges; // text, level (1=green, 2=yellow, 3=red, 0=gray)
+    }
+
+    public static Bitmap RenderReportImage(ReportCardData data)
+    {
+        const int width = 920;
+        const int pad = 32;
+
+        var specRows = new List<KeyValuePair<string, string>>
+        {
+            new KeyValuePair<string, string>("CPU", CleanLine(data.Cpu)),
+            new KeyValuePair<string, string>("RAM", CleanLine(data.Ram)),
+            new KeyValuePair<string, string>("GPU", CleanLine(data.Gpu)),
+            new KeyValuePair<string, string>("Màn hình", CleanLine(data.Screen)),
+            new KeyValuePair<string, string>("Pin", CleanLine(data.Battery)),
+            new KeyValuePair<string, string>("Ổ cứng", CleanLine(data.StorageHealth)),
+            new KeyValuePair<string, string>("Driver", CleanLine(data.DriverSummary))
+        };
+
+        int checkRows = data.Checklist != null ? (int)Math.Ceiling(data.Checklist.Count / 2.0) : 0;
+        int height = 220 + specRows.Count * 38 + 64 + checkRows * 42 + 128;
+        if (height < 760) height = 760;
+
+        var bmp = new Bitmap(width, height, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+            // Dark background
+            using (var bg = new LinearGradientBrush(new Rectangle(0, 0, width, height),
+                Color.FromArgb(16, 20, 32), Color.FromArgb(11, 24, 44), 35f))
+                g.FillRectangle(bg, 0, 0, width, height);
+
+            // Top accent bar
+            using (var accent = new LinearGradientBrush(new Rectangle(0, 0, width, 8),
+                Color.FromArgb(95, 72, 214), Color.FromArgb(18, 178, 212), 0f))
+                g.FillRectangle(accent, 0, 0, width, 8);
+
+            using (var fBrand = new Font("Segoe UI", 11f, FontStyle.Bold))
+            using (var fTitle = new Font("Segoe UI", 21f, FontStyle.Bold))
+            using (var fSub = new Font("Segoe UI", 11f, FontStyle.Regular))
+            using (var fSection = new Font("Segoe UI", 11.5f, FontStyle.Bold))
+            using (var fKey = new Font("Segoe UI", 10.5f, FontStyle.Bold))
+            using (var fVal = new Font("Segoe UI", 10.5f, FontStyle.Regular))
+            using (var fBadge = new Font("Segoe UI", 9.5f, FontStyle.Bold))
+            using (var bAccent = new SolidBrush(Color.FromArgb(148, 134, 255)))
+            using (var bMuted = new SolidBrush(Color.FromArgb(175, 185, 210)))
+            using (var bWhite = new SolidBrush(Color.FromArgb(245, 247, 252)))
+            using (var bSurface = new SolidBrush(Color.FromArgb(26, 31, 46)))
+            using (var pBorder = new Pen(Color.FromArgb(50, 58, 82), 1f))
+            {
+                int y = 26;
+                g.DrawString("HOANGPHAT360.VN  ·  PHIẾU KIỂM ĐỊNH PHẦN CỨNG", fBrand, bAccent, pad, y);
+                string dateText = DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "  ·  v" + (data.AppVersion ?? "3.1.0");
+                SizeF dateSize = g.MeasureString(dateText, fSub);
+                g.DrawString(dateText, fSub, bMuted, width - pad - dateSize.Width, y);
+
+                y += 28;
+                string model = string.IsNullOrWhiteSpace(data.MachineModel) ? Environment.MachineName : data.MachineModel;
+                g.DrawString(model, fTitle, bWhite, new RectangleF(pad, y, width - pad * 2, 38));
+                y += 40;
+                if (!string.IsNullOrWhiteSpace(data.Serial))
+                {
+                    g.DrawString(data.Serial, fSub, bMuted, pad, y);
+                    y += 24;
+                }
+                else
+                {
+                    y += 8;
+                }
+
+                // Traffic-light badges
+                if (data.Badges != null && data.Badges.Count > 0)
+                {
+                    int bx = pad;
+                    foreach (var badge in data.Badges)
+                    {
+                        Color bgCol = badge.Value == 1 ? Color.FromArgb(22, 118, 68)
+                            : (badge.Value == 2 ? Color.FromArgb(166, 112, 18)
+                            : (badge.Value == 3 ? Color.FromArgb(178, 42, 54) : Color.FromArgb(52, 58, 78)));
+                        SizeF sz = g.MeasureString(badge.Key, fBadge);
+                        int bw = (int)Math.Ceiling(sz.Width) + 22;
+                        var rect = new Rectangle(bx, y, bw, 28);
+                        FillRoundRect(g, bgCol, rect, 14);
+                        g.DrawString(badge.Key, fBadge, Brushes.White, bx + 11, y + 5);
+                        bx += bw + 10;
+                    }
+                    y += 42;
+                }
+
+                // Section 1: Specs
+                g.DrawString("1. THÔNG SỐ & TÌNH TRẠNG PHẦN CỨNG", fSection, bAccent, pad, y);
+                y += 28;
+                int specBoxH = specRows.Count * 38 + 14;
+                var specRect = new Rectangle(pad, y, width - pad * 2, specBoxH);
+                FillRoundRect(g, Color.FromArgb(26, 31, 46), specRect, 12);
+                DrawRoundRect(g, pBorder, specRect, 12);
+
+                int ry = y + 8;
+                for (int i = 0; i < specRows.Count; i++)
+                {
+                    if (i > 0) g.DrawLine(pBorder, pad + 14, ry - 3, width - pad - 14, ry - 3);
+                    g.DrawString(specRows[i].Key, fKey, bMuted, pad + 16, ry + 5);
+                    g.DrawString(specRows[i].Value, fVal, bWhite, new RectangleF(pad + 135, ry + 5, width - pad * 2 - 150, 28));
+                    ry += 38;
+                }
+                y += specBoxH + 22;
+
+                // Section 2: Checklist
+                g.DrawString("2. KẾT QUẢ TEST NHANH TẠI CỬA HÀNG", fSection, bAccent, pad, y);
+                y += 28;
+                if (data.Checklist != null && data.Checklist.Count > 0)
+                {
+                    int colW = (width - pad * 2 - 14) / 2;
+                    for (int i = 0; i < data.Checklist.Count; i++)
+                    {
+                        int col = i % 2;
+                        int row = i / 2;
+                        int cx = pad + col * (colW + 14);
+                        int cy = y + row * 42;
+                        var cardRect = new Rectangle(cx, cy, colW, 34);
+                        FillRoundRect(g, Color.FromArgb(26, 31, 46), cardRect, 8);
+                        DrawRoundRect(g, pBorder, cardRect, 8);
+
+                        var item = data.Checklist[i];
+                        g.DrawString(item.Key, fVal, bWhite, cx + 12, cy + 7);
+                        Color pill = item.Value == "Đạt" ? Color.FromArgb(22, 128, 72)
+                            : (item.Value == "Lỗi" ? Color.FromArgb(180, 44, 54) : Color.FromArgb(62, 68, 90));
+                        SizeF psz = g.MeasureString(item.Value, fBadge);
+                        int pw = (int)Math.Ceiling(psz.Width) + 18;
+                        var pRect = new Rectangle(cx + colW - pw - 8, cy + 5, pw, 24);
+                        FillRoundRect(g, pill, pRect, 12);
+                        g.DrawString(item.Value, fBadge, Brushes.White, pRect.X + 9, pRect.Y + 3);
+                    }
+                    y += checkRows * 42 + 16;
+                }
+
+                // Footer notes
+                var noteRect = new Rectangle(pad, y, width - pad * 2, 74);
+                FillRoundRect(g, Color.FromArgb(22, 27, 40), noteRect, 10);
+                DrawRoundRect(g, pBorder, noteRect, 10);
+                string tester = string.IsNullOrWhiteSpace(data.TesterName) ? "Kỹ thuật viên HoangPhat360.Vn" : data.TesterName.Trim();
+                string note = string.IsNullOrWhiteSpace(data.ConditionNote) ? "Không có ghi chú thêm." : data.ConditionNote.Trim();
+                g.DrawString("Nhân viên test: " + tester, fKey, bWhite, pad + 14, y + 12);
+                g.DrawString("Ghi chú ngoại hình: " + note, fVal, bMuted, new RectangleF(pad + 14, y + 38, width - pad * 2 - 28, 28));
+            }
+        }
+        return bmp;
+    }
+
+    public static string SaveReportPng(ReportCardData data)
+    {
+        string folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+            folder = Path.GetTempPath();
+        string safeModel = SanitizeFileName(string.IsNullOrWhiteSpace(data.MachineModel) ? Environment.MachineName : data.MachineModel);
+        string fullPath = Path.Combine(folder, "Phieu-Test-HP360-" + safeModel + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".png");
+        using (var bmp = RenderReportImage(data))
+            bmp.Save(fullPath, ImageFormat.Png);
+        return fullPath;
+    }
+
+    public static void CopyReportImageToClipboard(ReportCardData data)
+    {
+        using (var bmp = RenderReportImage(data))
+            Clipboard.SetImage(bmp);
+    }
+
+    private static string CleanLine(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return "Chưa đọc được";
+        string first = text.Replace("\r\n", " · ").Replace("\n", " · ").Trim();
+        return first.Length > 105 ? first.Substring(0, 102) + "…" : first;
+    }
+
+    private static void FillRoundRect(Graphics g, Color color, Rectangle rect, int radius)
+    {
+        using (var path = RoundRectPath(rect, radius))
+        using (var brush = new SolidBrush(color))
+            g.FillPath(brush, path);
+    }
+
+    private static void DrawRoundRect(Graphics g, Pen pen, Rectangle rect, int radius)
+    {
+        using (var path = RoundRectPath(rect, radius))
+            g.DrawPath(pen, path);
+    }
+
+    private static GraphicsPath RoundRectPath(Rectangle rect, int radius)
+    {
+        var path = new GraphicsPath();
+        int d = radius * 2;
+        path.AddArc(rect.X, rect.Y, d, d, 180, 90);
+        path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
+        path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+        path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
+        path.CloseFigure();
+        return path;
+    }
+
+    public static string ExportReportHtml(ReportCardData data)
     {
         string folder = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
         if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
             folder = Path.GetTempPath();
 
-        string safeModel = SanitizeFileName(string.IsNullOrWhiteSpace(machineModel) ? Environment.MachineName : machineModel);
+        string safeModel = SanitizeFileName(string.IsNullOrWhiteSpace(data.MachineModel) ? Environment.MachineName : data.MachineModel);
         string fileName = "Phieu-Test-HP360-" + safeModel + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".html";
         string fullPath = Path.Combine(folder, fileName);
 
         var rows = new StringBuilder();
-        foreach (var item in checklist)
+        if (data.Checklist != null)
         {
-            string badgeClass = item.Value == "Đạt" ? "pass" : (item.Value == "Lỗi" ? "fail" : "pending");
-            rows.Append("<tr><td>")
-                .Append(WebUtility.HtmlEncode(item.Key))
-                .Append("</td><td><span class=\"badge ")
-                .Append(badgeClass)
-                .Append("\">")
-                .Append(WebUtility.HtmlEncode(item.Value))
-                .Append("</span></td></tr>");
+            foreach (var item in data.Checklist)
+            {
+                string badgeClass = item.Value == "Đạt" ? "pass" : (item.Value == "Lỗi" ? "fail" : "pending");
+                rows.Append("<tr><td>")
+                    .Append(WebUtility.HtmlEncode(item.Key))
+                    .Append("</td><td><span class=\"badge ")
+                    .Append(badgeClass)
+                    .Append("\">")
+                    .Append(WebUtility.HtmlEncode(item.Value))
+                    .Append("</span></td></tr>");
+            }
         }
+
+        string tester = string.IsNullOrWhiteSpace(data.TesterName) ? "Kỹ thuật viên HoangPhat360.Vn" : data.TesterName.Trim();
+        string note = string.IsNullOrWhiteSpace(data.ConditionNote) ? "Không có ghi chú thêm." : data.ConditionNote.Trim();
 
         string html = "<!doctype html><html lang=\"vi\"><head><meta charset=\"utf-8\">"
             + "<title>Phiếu Kiểm Định Máy · HoangPhat360.Vn</title><style>"
@@ -119,19 +521,20 @@ internal static class HardwareTester
             + "th{background:#f7f8fc;color:#4a5568;font-size:13px}.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:12px}"
             + ".pass{background:#dcfce7;color:#166534}.fail{background:#fee2e2;color:#991b1b}.pending{background:#e2e8f0;color:#475569}"
             + "pre{background:#f7f8fc;border:1px solid #e2e8f0;border-radius:8px;padding:14px;white-space:pre-wrap;font:13px/1.55 Consolas,'Courier New',monospace;margin:0}"
-            + ".driver{background:#f7f8fc;border-left:4px solid #5940c2;padding:10px 14px;border-radius:6px;white-space:pre-wrap}"
+            + ".box{background:#f7f8fc;border-left:4px solid #5940c2;padding:10px 14px;border-radius:6px;white-space:pre-wrap}"
             + ".actions{margin-top:20px;display:flex;gap:10px}.btn{background:#5940c2;color:#fff;border:0;padding:10px 18px;border-radius:8px;font-weight:700;cursor:pointer}"
             + "@media print{body{background:#fff;padding:0}.sheet{box-shadow:none;border:0;padding:0}.actions{display:none}}"
             + "</style></head><body><div class=\"sheet\">"
             + "<div class=\"top\"><div><div class=\"brand\">HOANGPHAT360.VN</div><h1>Phiếu Kiểm Định Phần Cứng</h1>"
-            + "<div style=\"color:#4a5568;margin-top:4px\">" + WebUtility.HtmlEncode(machineModel) + "</div></div>"
-            + "<div class=\"meta\">Ngày test: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "<br>WinDesk v" + WebUtility.HtmlEncode(appVersion) + "</div></div>"
+            + "<div style=\"color:#4a5568;margin-top:4px\">" + WebUtility.HtmlEncode(data.MachineModel ?? "") + "</div></div>"
+            + "<div class=\"meta\">Ngày test: " + DateTime.Now.ToString("dd/MM/yyyy HH:mm") + "<br>WinDesk v" + WebUtility.HtmlEncode(data.AppVersion ?? "") + "<br>NV test: " + WebUtility.HtmlEncode(tester) + "</div></div>"
             + "<h2>1. Kết quả test nhanh tại cửa hàng</h2>"
             + "<table><thead><tr><th>Hạng mục kiểm tra</th><th>Trạng thái</th></tr></thead><tbody>" + rows + "</tbody></table>"
-            + "<h2>2. Tình trạng Driver (Device Manager)</h2>"
-            + "<div class=\"driver\">" + WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(driverSummary) ? "Chưa quét driver." : driverSummary) + "</div>"
+            + "<p style=\"margin-top:12px\"><strong>Ghi chú ngoại hình:</strong> " + WebUtility.HtmlEncode(note) + "</p>"
+            + "<h2>2. Sức khỏe ổ cứng &amp; Tình trạng Driver</h2>"
+            + "<div class=\"box\">" + WebUtility.HtmlEncode("Ổ cứng:\r\n" + (data.StorageHealth ?? "Chưa đọc") + "\r\n\r\nDriver:\r\n" + (data.DriverSummary ?? "Chưa quét")) + "</div>"
             + "<h2>3. Thông số hệ thống chi tiết</h2>"
-            + "<pre>" + WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(reportText) ? "Chưa đọc được thông số máy." : reportText) + "</pre>"
+            + "<pre>" + WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(data.FullReportText) ? "Chưa đọc được thông số máy." : data.FullReportText) + "</pre>"
             + "<div class=\"actions\"><button class=\"btn\" onclick=\"window.print()\">In phiếu / Lưu PDF</button></div>"
             + "</div></body></html>";
 
@@ -290,6 +693,73 @@ internal static class HardwareTester
         }
     }
 
+    private sealed class TouchTestForm : Form
+    {
+        private const int Cols = 16;
+        private const int Rows = 10;
+        private readonly bool[,] hit = new bool[Cols, Rows];
+        private bool dragging;
+
+        public TouchTestForm()
+        {
+            FormBorderStyle = FormBorderStyle.None;
+            WindowState = FormWindowState.Maximized;
+            TopMost = true;
+            DoubleBuffered = true;
+            BackColor = Color.FromArgb(15, 17, 26);
+            KeyPreview = true;
+            KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Escape) Close();
+                else if (e.KeyCode == Keys.R) { Array.Clear(hit, 0, hit.Length); Invalidate(); }
+            };
+            MouseDown += (s, e) => { dragging = true; Mark(e.Location); };
+            MouseMove += (s, e) => { if (dragging) Mark(e.Location); };
+            MouseUp += (s, e) => dragging = false;
+        }
+
+        private void Mark(Point p)
+        {
+            if (ClientSize.Width <= 0 || ClientSize.Height <= 0) return;
+            int c = Math.Max(0, Math.Min(Cols - 1, p.X * Cols / ClientSize.Width));
+            int r = Math.Max(0, Math.Min(Rows - 1, p.Y * Rows / ClientSize.Height));
+            if (!hit[c, r])
+            {
+                hit[c, r] = true;
+                Invalidate();
+            }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            float cw = (float)ClientSize.Width / Cols;
+            float ch = (float)ClientSize.Height / Rows;
+            int count = 0;
+            using (var pen = new Pen(Color.FromArgb(46, 52, 74), 1f))
+            using (var green = new SolidBrush(Color.FromArgb(24, 152, 86)))
+            {
+                for (int c = 0; c < Cols; c++)
+                {
+                    for (int r = 0; r < Rows; r++)
+                    {
+                        var rect = new RectangleF(c * cw, r * ch, cw, ch);
+                        if (hit[c, r]) { e.Graphics.FillRectangle(green, rect); count++; }
+                        e.Graphics.DrawRectangle(pen, rect.X, rect.Y, rect.Width, rect.Height);
+                    }
+                }
+            }
+            var box = new Rectangle(24, 24, 540, 58);
+            using (var bg = new SolidBrush(Color.FromArgb(190, 15, 17, 26)))
+                e.Graphics.FillRectangle(bg, box);
+            using (var f1 = new Font("Segoe UI", 11, FontStyle.Bold))
+            using (var f2 = new Font("Segoe UI", 9.5f))
+            {
+                e.Graphics.DrawString("Test Cảm ứng / Touchpad  ·  Đã tô: " + count + "/" + (Cols * Rows) + " ô", f1, Brushes.White, 38, 30);
+                e.Graphics.DrawString("Giữ chuột hoặc vuốt màn hình để tô xanh từng ô  ·  Phím R: xóa  ·  Esc: thoát", f2, Brushes.LightGray, 38, 54);
+            }
+        }
+    }
+
     private sealed class KeyboardTestForm : Form
     {
         private readonly Dictionary<Keys, Label> keyLabels = new Dictionary<Keys, Label>();
@@ -314,7 +784,7 @@ internal static class HardwareTester
             var topBar = new Panel { Dock = DockStyle.Top, Height = 52, Padding = new Padding(16, 10, 16, 8), BackColor = Color.FromArgb(28, 31, 44) };
             infoLabel = new Label
             {
-                Text = "Bấm từng phím trên bàn phím — phím nhận tín hiệu sẽ sáng xanh. (Esc để đóng hoặc bấm nút Đóng)",
+                Text = "Bấm từng phím trên bàn phím — phím nhận tín hiệu sẽ sáng xanh.",
                 Dock = DockStyle.Fill,
                 TextAlign = ContentAlignment.MiddleLeft,
                 ForeColor = Color.FromArgb(186, 193, 214)

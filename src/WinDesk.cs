@@ -9,13 +9,14 @@ using System.Management;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "3.0.3";
+    private const string AppVersion = "3.1.0";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -44,7 +45,21 @@ internal sealed class WinDesk : Form
     private readonly Panel screenCards = new SmoothPanel { Dock = DockStyle.Top, AutoSize = true };
     private string report;
     private string lastReading = "";
-    private string driverSummary = "Chưa quét lỗi driver.";
+    private string driverSummary = "Đang quét lỗi driver…";
+    private readonly FlowLayoutPanel healthBadges = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 2, 0, 8), BackColor = Color.Transparent };
+    private readonly Label storageHealthText = new Label { Dock = DockStyle.Top, AutoSize = true, MaximumSize = new Size(920, 0), ForeColor = TextColor, BackColor = Color.Transparent, Padding = new Padding(14, 10, 14, 10), Text = "Đang đọc sức khỏe ổ cứng…" };
+    private TextBox testerNameBox;
+    private TextBox conditionNoteBox;
+    private Label driverLabel;
+    private CancellationTokenSource stressCts;
+    private HardwareTester.StorageHealthInfo lastStorage = new HardwareTester.StorageHealthInfo { Summary = "Ổ cứng: Đang đọc", Details = "Đang đọc sức khỏe ổ cứng…", Level = 0 };
+    private string lastSerial = "";
+    private string lastCpu = "";
+    private string lastRam = "";
+    private string lastGpu = "";
+    private string lastScreen = "";
+    private string lastBattery = "";
+    private List<KeyValuePair<string, int>> lastBadges = new List<KeyValuePair<string, int>>();
     private readonly Dictionary<string, string> testChecklist = new Dictionary<string, string>
     {
         { "Màn hình", "Chưa test" },
@@ -82,6 +97,7 @@ internal sealed class WinDesk : Form
         {
             detailsTip.Dispose();
             Font.Dispose();
+            if (stressCts != null) { stressCts.Cancel(); stressCts.Dispose(); stressCts = null; }
             HardwareTester.StopSpeakerTone();
             appFonts.Dispose();
         };
@@ -130,6 +146,7 @@ internal sealed class WinDesk : Form
         overview.Controls.Add(overviewCards);
         overview.Controls.Add(Heading("Thông số phần cứng"));
         overview.SizeChanged += (sender, args) => ArrangeHardwareCards(overviewCards, overview.ClientSize.Width >= 960 ? 4 : 2);
+        overview.Controls.Add(healthBadges);
         overview.Controls.Add(CreateDeviceStrip());
         overview.Controls.Add(CreateMetrics());
 
@@ -141,6 +158,10 @@ internal sealed class WinDesk : Form
         batteryText.Text = "Đang đọc thông tin pin…";
         batteryCard.Controls.Add(batteryText);
         batteryCard.Controls.Add(batteryRing);
+        var storageCard = new MetricCard(SurfaceColor, SurfaceColor) { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(4, 4, 4, 4) };
+        storageCard.Controls.Add(storageHealthText);
+        content.Controls.Add(storageCard);
+        content.Controls.Add(Heading("Sức khỏe ổ cứng (SSD / SMART)"));
         content.Controls.Add(batteryCard);
         content.Controls.Add(Heading("Pin"));
         screenCards.Controls.Add(new Label { Text = "Đang đọc thông tin màn hình…", Dock = DockStyle.Top, Height = 35 });
@@ -227,25 +248,66 @@ internal sealed class WinDesk : Form
             checklistFlow.Controls.Add(btn);
         }
 
-        var exportBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, BackColor = Color.Transparent, Padding = new Padding(0, 4, 0, 14) };
-        var exportBtn = new Button { Text = "Xuất phiếu test máy (HTML / In PDF)", AutoSize = true, Height = 38, Padding = new Padding(14, 0, 14, 0) };
-        StyleButton(exportBtn, AccentColor);
-        exportBtn.Click += (sender, args) =>
+        var noteCard = new MetricCard(SurfaceColor, SurfaceColor) { Dock = DockStyle.Top, Height = 96, Padding = new Padding(14, 12, 14, 12) };
+        var noteGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, BackColor = Color.Transparent };
+        noteGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
+        noteGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65));
+        noteGrid.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
+        noteGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+        noteGrid.Controls.Add(new Label { Text = "Nhân viên test:", Dock = DockStyle.Fill, ForeColor = SecondaryTextColor, BackColor = Color.Transparent }, 0, 0);
+        noteGrid.Controls.Add(new Label { Text = "Ghi chú ngoại hình (trầy, cấn, đẹp 99%…):", Dock = DockStyle.Fill, ForeColor = SecondaryTextColor, BackColor = Color.Transparent }, 1, 0);
+        testerNameBox = new TextBox { Dock = DockStyle.Fill, BackColor = ControlColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 4, 12, 0) };
+        conditionNoteBox = new TextBox { Dock = DockStyle.Fill, BackColor = ControlColor, ForeColor = TextColor, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 4, 0, 0) };
+        noteGrid.Controls.Add(testerNameBox, 0, 1);
+        noteGrid.Controls.Add(conditionNoteBox, 1, 1);
+        noteCard.Controls.Add(noteGrid);
+
+        var exportBar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, BackColor = Color.Transparent, Padding = new Padding(0, 10, 0, 14) };
+        var copyImgBtn = new Button { Text = "Copy ảnh phiếu (dán Zalo)", AutoSize = true, Height = 38, Padding = new Padding(14, 0, 14, 0) };
+        StyleButton(copyImgBtn, AccentColor);
+        copyImgBtn.Click += (sender, args) =>
         {
             try
             {
-                string path = HardwareTester.ExportReportHtml(AppVersion, deviceName.Text, report, testChecklist, driverSummary);
-                status.Text = "Đã xuất phiếu test: " + Path.GetFileName(path);
+                HardwareTester.CopyReportImageToClipboard(BuildReportData());
+                status.Text = "Đã copy ảnh phiếu test! Bấm Ctrl+V vào Zalo để gửi khách.";
+                MessageBox.Show(this, "Đã copy ảnh phiếu kiểm định vào Clipboard!\r\nMở Zalo bấm Ctrl + V để gửi thẳng cho khách.", "HoangPhat360.Vn",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex) { status.Text = "Không copy được ảnh phiếu. " + ex.Message; }
+        };
+
+        var savePngBtn = new Button { Text = "Lưu ảnh PNG (Desktop)", AutoSize = true, Height = 38, Padding = new Padding(12, 0, 12, 0) };
+        StyleButton(savePngBtn, ControlColor);
+        savePngBtn.Click += (sender, args) =>
+        {
+            try
+            {
+                string path = HardwareTester.SaveReportPng(BuildReportData());
+                status.Text = "Đã lưu ảnh phiếu: " + Path.GetFileName(path);
                 Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
             }
-            catch (Exception ex) { status.Text = "Không xuất được phiếu test. " + ex.Message; }
+            catch (Exception ex) { status.Text = "Không lưu được ảnh phiếu. " + ex.Message; }
         };
-        exportBar.Controls.Add(exportBtn);
+
+        var exportHtmlBtn = new Button { Text = "Xuất HTML / In PDF", AutoSize = true, Height = 38, Padding = new Padding(12, 0, 12, 0) };
+        StyleButton(exportHtmlBtn, ControlColor);
+        exportHtmlBtn.Click += (sender, args) =>
+        {
+            try
+            {
+                string path = HardwareTester.ExportReportHtml(BuildReportData());
+                status.Text = "Đã xuất phiếu HTML: " + Path.GetFileName(path);
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex) { status.Text = "Không xuất được phiếu HTML. " + ex.Message; }
+        };
+        exportBar.Controls.AddRange(new Control[] { copyImgBtn, savePngBtn, exportHtmlBtn });
 
         var driverBox = new MetricCard(SurfaceColor, SurfaceColor) { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(14, 12, 14, 12) };
-        var driverLabel = new Label
+        driverLabel = new Label
         {
-            Text = "Bấm Quét lỗi Driver để kiểm tra nhanh các thiết bị đang thiếu hoặc lỗi driver trong Device Manager.",
+            Text = "Đang quét Device Manager…",
             Dock = DockStyle.Top,
             AutoSize = true,
             MaximumSize = new Size(920, 0),
@@ -253,7 +315,7 @@ internal sealed class WinDesk : Form
             BackColor = Color.Transparent,
             Padding = new Padding(0, 8, 0, 2)
         };
-        var scanBtn = new Button { Text = "Quét lỗi Driver", AutoSize = true, Height = 34 };
+        var scanBtn = new Button { Text = "Quét lại Driver", AutoSize = true, Height = 34 };
         StyleButton(scanBtn, ControlColor);
         scanBtn.Click += async (sender, args) =>
         {
@@ -261,18 +323,7 @@ internal sealed class WinDesk : Form
             driverLabel.ForeColor = SecondaryTextColor;
             driverLabel.Text = "Đang quét Device Manager…";
             var issues = await Task.Run(() => HardwareTester.CheckDriverIssues());
-            if (issues.Count == 0)
-            {
-                driverSummary = "Không phát hiện lỗi driver (Device Manager sạch).";
-                driverLabel.ForeColor = Color.FromArgb(110, 231, 160);
-                driverLabel.Text = "✓ " + driverSummary;
-            }
-            else
-            {
-                driverSummary = "Phát hiện " + issues.Count + " thiết bị có lỗi:\r\n- " + string.Join("\r\n- ", issues);
-                driverLabel.ForeColor = Color.FromArgb(255, 168, 120);
-                driverLabel.Text = driverSummary;
-            }
+            ApplyDriverResult(issues);
             scanBtn.Enabled = true;
         };
         var scanWrap = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, BackColor = Color.Transparent };
@@ -294,13 +345,20 @@ internal sealed class WinDesk : Form
         };
         addTest("Test màn hình (7 màu)", AccentColor, () => HardwareTester.ShowScreenTest(this));
         addTest("Test bàn phím", AccentColor, () => HardwareTester.ShowKeyboardTest(this, Font));
+        addTest("Test cảm ứng / Touchpad", AccentColor, () => HardwareTester.ShowTouchTest(this));
         addTest("Loa Trái", ControlColor, () => { HardwareTester.PlaySpeakerTone(-1); status.Text = "Đang phát âm thanh Loa Trái…"; });
         addTest("Loa Phải", ControlColor, () => { HardwareTester.PlaySpeakerTone(1); status.Text = "Đang phát âm thanh Loa Phải…"; });
         addTest("Cả 2 loa", ControlColor, () => { HardwareTester.PlaySpeakerTone(0); status.Text = "Đang phát âm thanh cả 2 loa…"; });
         addTest("Mở Camera", ControlColor, () => Process.Start(new ProcessStartInfo("microsoft.windows.camera:") { UseShellExecute = true }));
         addTest("Kiểm tra Mic / Âm thanh", ControlColor, () => Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true }));
 
+        var stressBtn = new Button { Text = "Stress Test CPU (30s)", AutoSize = true, Height = 36, Padding = new Padding(10, 0, 10, 0) };
+        StyleButton(stressBtn, Color.FromArgb(166, 98, 22));
+        stressBtn.Click += async (sender, args) => await ToggleCpuStress(stressBtn);
+        testButtons.Controls.Add(stressBtn);
+
         page.Controls.Add(exportBar);
+        page.Controls.Add(noteCard);
         page.Controls.Add(checklistFlow);
         page.Controls.Add(Heading("Checklist & Xuất phiếu kiểm định (bấm từng mục để đổi Đạt / Lỗi)"));
         page.Controls.Add(driverBox);
@@ -308,6 +366,146 @@ internal sealed class WinDesk : Form
         page.Controls.Add(testButtons);
         page.Controls.Add(Heading("Công cụ test phần cứng trực tiếp"));
         return page;
+    }
+
+    private async Task ToggleCpuStress(Button stressBtn)
+    {
+        if (stressCts != null)
+        {
+            stressCts.Cancel();
+            return;
+        }
+        stressCts = new CancellationTokenSource();
+        var token = stressCts.Token;
+        stressBtn.BackColor = Color.FromArgb(180, 44, 54);
+        int workers = Math.Max(1, Environment.ProcessorCount);
+        var tasks = new List<Task>();
+        for (int i = 0; i < workers; i++)
+        {
+            tasks.Add(Task.Run(() =>
+            {
+                double x = 1.0001;
+                while (!token.IsCancellationRequested)
+                {
+                    x = Math.Sqrt(x * 1.000001 + 1.0);
+                    if (x > 1e9) x = 1.0001;
+                }
+            }, token));
+        }
+        try
+        {
+            for (int sec = 30; sec > 0; sec--)
+            {
+                if (token.IsCancellationRequested || IsDisposed) break;
+                stressBtn.Text = "Dừng Stress (" + sec + "s)";
+                status.Text = "Đang chạy Stress Test CPU (" + workers + " luồng) — lắng nghe tiếng quạt & độ ổn định… còn " + sec + "s";
+                await Task.Delay(1000, token);
+            }
+        }
+        catch (TaskCanceledException) { }
+        finally
+        {
+            if (stressCts != null) { stressCts.Cancel(); stressCts.Dispose(); stressCts = null; }
+            try { await Task.WhenAll(tasks); } catch { }
+            if (!IsDisposed)
+            {
+                stressBtn.Text = "Stress Test CPU (30s)";
+                stressBtn.BackColor = Color.FromArgb(166, 98, 22);
+                status.Text = "Đã hoàn tất Stress Test CPU.";
+            }
+        }
+    }
+
+    private void ApplyDriverResult(List<string> issues)
+    {
+        if (issues == null || issues.Count == 0)
+        {
+            driverSummary = "Không phát hiện lỗi driver (Device Manager sạch).";
+            if (driverLabel != null)
+            {
+                driverLabel.ForeColor = Color.FromArgb(110, 231, 160);
+                driverLabel.Text = "✓ " + driverSummary;
+            }
+        }
+        else
+        {
+            driverSummary = "Phát hiện " + issues.Count + " thiết bị có lỗi:\r\n- " + string.Join("\r\n- ", issues);
+            if (driverLabel != null)
+            {
+                driverLabel.ForeColor = Color.FromArgb(255, 168, 120);
+                driverLabel.Text = driverSummary;
+            }
+        }
+    }
+
+    private void RenderHealthBadges(int? batteryHealth, HardwareTester.StorageHealthInfo storage, int driverErrorCount, string activation)
+    {
+        var items = new List<KeyValuePair<string, int>>();
+
+        if (batteryHealth.HasValue)
+        {
+            int lvl = batteryHealth.Value >= 85 ? 1 : (batteryHealth.Value >= 70 ? 2 : 3);
+            items.Add(new KeyValuePair<string, int>("Pin: " + batteryHealth.Value + "%", lvl));
+        }
+        else
+        {
+            items.Add(new KeyValuePair<string, int>("Pin: Không có / Chưa rõ", 0));
+        }
+
+        items.Add(new KeyValuePair<string, int>(storage.Summary, storage.Level));
+
+        if (driverErrorCount == 0)
+            items.Add(new KeyValuePair<string, int>("Driver: Sạch", 1));
+        else
+            items.Add(new KeyValuePair<string, int>("Driver: " + driverErrorCount + " lỗi", 3));
+
+        bool activated = !string.IsNullOrWhiteSpace(activation) && activation.IndexOf("Đã kích hoạt", StringComparison.OrdinalIgnoreCase) >= 0;
+        items.Add(new KeyValuePair<string, int>(activated ? "Windows: Bản quyền" : "Windows: Kiểm tra lại", activated ? 1 : 2));
+
+        lastBadges = items;
+        healthBadges.SuspendLayout();
+        healthBadges.Controls.Clear();
+        foreach (var item in items)
+        {
+            Color bg = item.Value == 1 ? Color.FromArgb(22, 118, 68)
+                : (item.Value == 2 ? Color.FromArgb(166, 112, 18)
+                : (item.Value == 3 ? Color.FromArgb(178, 42, 54) : ControlColor));
+            var pill = new Label
+            {
+                Text = "  " + item.Key + "  ",
+                AutoSize = true,
+                Height = 28,
+                Padding = new Padding(8, 5, 8, 5),
+                Margin = new Padding(0, 0, 8, 4),
+                BackColor = bg,
+                ForeColor = Color.White,
+                Font = new Font(Font.FontFamily, 9f, FontStyle.Bold)
+            };
+            healthBadges.Controls.Add(pill);
+        }
+        healthBadges.ResumeLayout(true);
+    }
+
+    private HardwareTester.ReportCardData BuildReportData()
+    {
+        return new HardwareTester.ReportCardData
+        {
+            AppVersion = AppVersion,
+            MachineModel = deviceName.Text,
+            Serial = lastSerial,
+            Cpu = lastCpu,
+            Ram = lastRam,
+            Gpu = lastGpu,
+            Screen = lastScreen,
+            Battery = lastBattery,
+            StorageHealth = lastStorage != null ? lastStorage.Details : "",
+            DriverSummary = driverSummary,
+            TesterName = testerNameBox != null ? testerNameBox.Text : "",
+            ConditionNote = conditionNoteBox != null ? conditionNoteBox.Text : "",
+            FullReportText = report,
+            Checklist = testChecklist.ToList(),
+            Badges = lastBadges
+        };
     }
 
     private static string FirstLine(string text)
@@ -811,6 +1009,8 @@ internal sealed class WinDesk : Form
                     ? "Service Tag: " : "Serial: ";
                 var battery = ReadBattery();
                 var screens = HardwareDetails.ReadScreens();
+                var storageHealth = HardwareTester.ReadStorageHealth();
+                var driverIssues = HardwareTester.CheckDriverIssues();
                 string activation = ReadWindowsActivation();
                 // Dell Latitude 5510 Setup and Specifications, Storage specifications.
                 string diskUpgrade = dell5510 ? "Nâng cấp: tối đa 1 TB (Dell)" : "Nâng cấp ổ: chưa xác định theo model";
@@ -846,7 +1046,8 @@ internal sealed class WinDesk : Form
                     DeviceSerial = serial == null ? "" : serialLabel + serial, Battery = battery, Screens = screens,
                     Notes = new[] { cpuUsage.HasValue ? string.Format("Sử dụng {0}% · Còn trống {1}%", cpuUsage, 100 - cpuUsage.Value) : "", ramNotes, diskNotes },
                     Windows = windows, WindowsFacts = windowsFacts, Activation = activation,
-                    Model = model, RamUpgrade = ramUpgrade, RamSlots = ramSlots, DiskUpgrade = diskUpgrade };
+                    Model = model, RamUpgrade = ramUpgrade, RamSlots = ramSlots, DiskUpgrade = diskUpgrade,
+                    StorageHealth = storageHealth, DriverIssues = driverIssues, GpuSummary = string.Join(" / ", video.Select(FirstLine)) };
             });
 
             var data = snapshot.Details;
@@ -864,6 +1065,16 @@ internal sealed class WinDesk : Form
             detailsTip.SetToolTip(deviceDetails, deviceDetails.Text);
             batteryText.Text = snapshot.Battery.Text;
             batteryRing.Health = snapshot.Battery.Health;
+            lastStorage = snapshot.StorageHealth;
+            storageHealthText.Text = lastStorage.Details;
+            ApplyDriverResult(snapshot.DriverIssues);
+            RenderHealthBadges(snapshot.Battery.Health, snapshot.StorageHealth, snapshot.DriverIssues.Count, snapshot.Activation);
+            lastSerial = snapshot.DeviceSerial;
+            lastCpu = snapshot.Specs[0];
+            lastRam = snapshot.Specs[1] + (snapshot.RamSlots != "" ? " · " + snapshot.RamSlots : "");
+            lastGpu = snapshot.GpuSummary;
+            lastScreen = primaryScreen == null ? "" : primaryScreen.Resolution + " · " + primaryScreen.Refresh;
+            lastBattery = FirstLine(snapshot.Battery.Text) + (snapshot.Battery.Health.HasValue ? " · Sức khỏe " + snapshot.Battery.Health.Value + "%" : "");
             string screensReport = RenderScreens(snapshot.Screens);
             for (int i = 0; i < snapshot.Metrics.Length; i++)
             {
@@ -880,7 +1091,7 @@ internal sealed class WinDesk : Form
             });
             RenderHardwareCards(cards, data, null);
             report = string.Join("\r\n\r\n", data.Concat(snapshot.ExtraDetails).Select(item => item.Key + "\r\n" + item.Value));
-            report += "\r\n\r\nThông số màn hình\r\n" + screensReport + "\r\n\r\nPin\r\n" + snapshot.Battery.Text;
+            report += "\r\n\r\nSức khỏe ổ cứng\r\n" + snapshot.StorageHealth.Details + "\r\n\r\nThông số màn hình\r\n" + screensReport + "\r\n\r\nPin\r\n" + snapshot.Battery.Text;
             copy.Enabled = true;
             lastReading = "Cập nhật lúc " + DateTime.Now.ToString("HH:mm:ss");
             status.Text = lastReading;
