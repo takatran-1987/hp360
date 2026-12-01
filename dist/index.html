@@ -350,6 +350,19 @@ video.cam.mirror{transform:scaleX(-1)}
         <div class="sec-title">Checklist test nhanh tại cửa hàng (bấm từng mục để đổi Đạt / Lỗi)</div>
         <div class="card">
           <div class="row" id="checkRow"></div>
+          <div class="row" style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)">
+            <button class="btn accent" id="webSalesCopyBtn" type="button">Copy báo giá nhanh (Zalo)</button>
+            <button class="btn" id="webPrintBtn" type="button">In / Lưu PDF phiếu test</button>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)">
+          <div>
+            <strong style="color:#b7a8ff">HOÀNG PHÁT 360 · Tổng đài: 1900.2018 · Website: hoangphat360.vn</strong><br>
+            CN1: 358–360 Trần Hưng Đạo, P.2, Q.5 (0707.62.1818) &nbsp;|&nbsp; CN2: 114 Tôn Thất Tùng, P. Bến Thành, Q.1 (0707.67.1818)<br>
+            CN3: 485A Nguyễn Thị Thập, P. Tân Hưng, Q.7 (0907.610.620) · Hỗ trợ bảo hành 13:00–21:00
+          </div>
+          <img width="68" height="68" style="border-radius:8px;background:#fff;padding:3px" alt="QR HoangPhat360" src="https://api.qrserver.com/v1/create-qr-code/?size=140x140&amp;data=https://hoangphat360.vn">
         </div>
       </section>
 
@@ -508,6 +521,20 @@ document.getElementById('copyPsBtn').onclick = () => copyText(document.getElemen
 document.getElementById('copyPsBtn2').onclick = () => copyText(document.getElementById('psCmd').textContent, 'Đã sao chép lệnh PowerShell!');
 document.getElementById('copyMacBtn').onclick = () => copyText(document.getElementById('macCmd').textContent, 'Đã sao chép lệnh kiểm tra MacBook (dán vào Terminal)!');
 document.getElementById('copyReportBtn').onclick = () => copyText(summaryReport || 'Chưa đọc xong thông số.', 'Đã sao chép thông tin thiết bị.');
+document.getElementById('webSalesCopyBtn').onclick = () => {
+  const checks = Array.from(document.querySelectorAll('#checkRow button')).map(b => b.textContent).join(' · ');
+  const post = [
+    summaryReport || 'HoangPhat360.Vn · Thiết bị đang kiểm tra',
+    '• Checklist test nhanh: ' + checks,
+    '———————————————',
+    '🏪 HOÀNG PHÁT 360 · Tổng đài: 1900.2018 · hoangphat360.vn',
+    '📍 CN1: 358–360 Trần Hưng Đạo, Q.5 (0707.62.1818)',
+    '📍 CN2: 114 Tôn Thất Tùng, Q.1 (0707.67.1818)',
+    '📍 CN3: 485A Nguyễn Thị Thập, Q.7 (0907.610.620)'
+  ].join('\n');
+  copyText(post, 'Đã copy báo giá nhanh chuẩn Hoàng Phát 360! Dán vào Zalo ngay.');
+};
+document.getElementById('webPrintBtn').onclick = () => window.print();
 
 function detectGpu() {
   try {
