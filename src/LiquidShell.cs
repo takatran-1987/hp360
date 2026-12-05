@@ -5,6 +5,7 @@ using System.Drawing;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
+using System.Reflection;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -150,6 +151,14 @@ internal static class LiquidShell
                 WriteResponse(ctx, "application/json; charset=utf-8",
                     err == null ? "{\"ok\":true}" : "{\"ok\":false,\"error\":\"" + JsonEsc(err) + "\"}");
             }
+            else if (path == "/fonts/regular.ttf")
+            {
+                WriteEmbeddedFont(ctx, "BeVietnamPro-Regular.ttf");
+            }
+            else if (path == "/fonts/bold.ttf")
+            {
+                WriteEmbeddedFont(ctx, "BeVietnamPro-Bold.ttf");
+            }
             else if (path == "/api/quit")
             {
                 WriteResponse(ctx, "application/json; charset=utf-8", "{\"ok\":true}");
@@ -176,6 +185,25 @@ internal static class LiquidShell
         ctx.Response.OutputStream.Write(bytes, 0, bytes.Length);
         ctx.Response.OutputStream.Close();
     }
+
+    private static void WriteEmbeddedFont(HttpListenerContext ctx, string resourceName)
+    {
+        using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName))
+        {
+            if (stream == null) { ctx.Response.StatusCode = 404; ctx.Response.Close(); return; }
+            using (var ms = new MemoryStream())
+            {
+                stream.CopyTo(ms);
+                byte[] bytes = ms.ToArray();
+                ctx.Response.ContentType = "font/ttf";
+                ctx.Response.Headers["Cache-Control"] = "public, max-age=86400";
+                ctx.Response.ContentLength64 = bytes.Length;
+                ctx.Response.OutputStream.Write(bytes, 0, bytes.Length);
+                ctx.Response.OutputStream.Close();
+            }
+        }
+    }
+
 
     private static string LaunchTool(string id)
     {
@@ -239,8 +267,10 @@ body.theme-light{
   --text:#0f172a;--muted:#475569;background:linear-gradient(145deg,#f4f7fc,#e8effa)!important;
 }
 *{box-sizing:border-box}
+@font-face{font-family:'Be Vietnam Pro';src:url('/fonts/regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Be Vietnam Pro';src:url('/fonts/bold.ttf') format('truetype');font-weight:600 800;font-style:normal;font-display:swap}
 html,body{
-  margin:0;min-height:100vh;color:var(--text);font:14px/1.55 'Segoe UI',system-ui,sans-serif;
+  margin:0;min-height:100vh;color:var(--text);font:14px/1.55 'Be Vietnam Pro','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
   background-color:#03060c;
   background-image:
     radial-gradient(ellipse 62% 24% at 32% 8%,rgba(16,178,198,.62),transparent 72%),
@@ -265,7 +295,7 @@ html,body{
 .pill:hover{background:var(--glass-strong);border-color:var(--accent);box-shadow:0 0 18px var(--accent-glow)}
 .pill.accent{background:var(--accent-bg);border-color:var(--accent)}
 .hero{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:10px}
-.hero-title{margin:0;font-size:clamp(28px,3.8vw,44px);font-weight:600;line-height:1.12;outline:none}
+.hero-title{margin:0;font-size:clamp(28px,3.8vw,44px);font-weight:700;letter-spacing:-.025em;line-height:1.12;outline:none}
 .ok-badge{
   padding:5px 14px;border-radius:999px;background:rgba(29,185,107,.18);border:1px solid rgba(29,185,107,.58);
   color:#4ade80;font-size:12px;font-weight:700;letter-spacing:.5px;
@@ -297,7 +327,7 @@ body.theme-light .mbadge.ok{color:#15803d}
 .cap{font-size:18px;font-weight:800;letter-spacing:.8px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.3)}
 .tag{font-size:11.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.24);padding:3px 9px;border-radius:999px}
 .gm{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 4px}
-.val{font-size:clamp(21px,2.2vw,28px);font-weight:700;line-height:1.2;color:#fff;word-break:break-word}
+.val{font-size:clamp(21px,2.2vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.2;color:#fff;word-break:break-word}
 .ico{width:42px;height:42px;border-radius:12px;flex-shrink:0;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center}
 .sub{font-size:13px;color:rgba(245,250,255,.92);line-height:1.42}
 .bar{height:6px;border-radius:999px;background:rgba(0,0,0,.28);overflow:hidden;margin:8px 0 6px}
@@ -346,6 +376,10 @@ video.cam{width:100%;max-width:560px;aspect-ratio:16/9;background:#000;border-ra
 .touch-grid{display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:repeat(10,1fr);width:100vw;height:100vh;background:#020508;touch-action:none}
 .t-cell{border:1px solid #1b2436}.t-cell.on{background:var(--green)}
 
+.zoom-bar{display:none;align-items:center;gap:4px;height:36px;padding:0 6px;border-radius:999px;border:1px solid var(--border);background:var(--glass);backdrop-filter:blur(16px)}
+.zbtn{border:0;background:transparent;color:var(--text);font:700 13px/1 inherit;padding:6px 10px;border-radius:999px;cursor:pointer}
+.zbtn:hover{background:var(--glass-strong)}
+body.showcase-mode .zoom-bar{display:inline-flex}
 body.showcase-mode .below-fold,body.showcase-mode .dock-wrap,body.showcase-mode .mini-badges{display:none}
 body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:30px 44px}
 @media(max-width:920px){.grid-6,.detail-grid{grid-template-columns:1fr}}
@@ -365,6 +399,7 @@ body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;ju
     </div>
     <div class=""top-actions"">
       <button class=""pill"" id=""btnRefresh"" onclick=""loadInfo(true)"">Làm mới</button>
+      <div class=""zoom-bar"" title=""Phóng to / Thu nhỏ khi trình chiếu (+ / - / 0 hoặc Ctrl + cuộn chuột)""><button class=""zbtn"" onclick=""stepZoom(-0.1)"">−</button><button class=""zbtn"" id=""zoomLbl"" onclick=""setZoom(1)"">100%</button><button class=""zbtn"" onclick=""stepZoom(0.1)"">+</button></div>
       <button class=""pill"" id=""btnShowcase"" onclick=""toggleShowcase()"">Trình chiếu (F11)</button>
       <button class=""pill"" onclick=""copySales()"">Copy báo giá Zalo</button>
       <button class=""pill"" onclick=""document.body.classList.toggle('theme-light')"">Sáng / Tối</button>
@@ -529,13 +564,23 @@ function openPanel(n){
 }
 document.querySelectorAll('#dock .dock-btn').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
 
+let scZoom=1;
+function setZoom(v){
+  scZoom=Math.max(0.7,Math.min(1.6,Math.round(v*10)/10));
+  document.querySelector('.shell').style.zoom=scZoom;
+  const lbl=document.getElementById('zoomLbl'); if(lbl) lbl.textContent=Math.round(scZoom*100)+'%';
+}
+function stepZoom(d){setZoom(scZoom+d);}
+window.addEventListener('wheel',e=>{
+  if(document.body.classList.contains('showcase-mode')&&e.ctrlKey){e.preventDefault();stepZoom(e.deltaY<0?0.1:-0.1);}
+},{passive:false});
 function toggleShowcase(){
   const on=document.body.classList.toggle('showcase-mode');
   document.getElementById('btnShowcase').textContent=on?'Thoát (Esc)':'Trình chiếu (F11)';
   if(on){openPanel('overview');if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});}
-  else{if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}
+  else{setZoom(1);if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});}
 }
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('showcase-mode')){document.body.classList.remove('showcase-mode');document.getElementById('btnShowcase').textContent='Trình chiếu (F11)';}});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('showcase-mode')){document.body.classList.remove('showcase-mode');setZoom(1);document.getElementById('btnShowcase').textContent='Trình chiếu (F11)';}});
 
 async function loadInfo(toast){
   try{
@@ -640,7 +685,7 @@ window.addEventListener('keydown',e=>{
   if(e.key==='F11'){e.preventDefault();toggleShowcase();return;}
   if(scrO.classList.contains('open')){e.preventDefault();if(e.key==='Escape')closeScr();else{if(scrI+1>=scrModes.length)closeScr();else{scrI++;renderScr();}}return;}
   if(touchO.classList.contains('open')){if(e.key==='Escape')closeTouch();if(e.key==='r'||e.key==='R')resetTouch();return;}
-  if(e.key==='Escape'&&document.body.classList.contains('showcase-mode')){toggleShowcase();return;}
+  if(document.body.classList.contains('showcase-mode')){if(e.key==='Escape'){toggleShowcase();return;}if(e.key==='+'||e.key==='='){e.preventDefault();stepZoom(0.1);return;}if(e.key==='-'){e.preventDefault();stepZoom(-0.1);return;}if(e.key==='0'){e.preventDefault();setZoom(1);return;}}
   if(document.getElementById('panel-test').classList.contains('active')){e.preventDefault();tested.add(e.code);const el=kbMap.get(e.code);if(el)el.classList.add('active','tested');document.getElementById('kbInfo').textContent='Phím: '+e.code+' · Đã test: '+tested.size;}
 });
 window.addEventListener('keyup',e=>{const el=kbMap.get(e.code);if(el)el.classList.remove('active');});

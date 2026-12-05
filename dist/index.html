@@ -145,7 +145,7 @@ body.theme-light .gcard .gcard-tag{color:rgba(255,255,255,.9)}
 
 .gcard-top,.gcard-mid,.gcard-bot{position:relative;z-index:1}
 .gcard-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.gcard-cap{font-size:12.5px;font-weight:700;letter-spacing:.3px;color:rgba(255,255,255,.86)}
+.gcard-cap{font-size:18px;font-weight:800;letter-spacing:.7px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.3)}
 .gcard-tag{font-size:11.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.22);padding:3px 9px;border-radius:999px}
 .gcard-mid{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 4px}
 .gcard-val{font-size:clamp(22px,2.2vw,30px);font-weight:700;line-height:1.18;color:#fff;word-break:break-word}
@@ -259,6 +259,10 @@ body.theme-light .dock{background:rgba(255,255,255,.88);border-color:rgba(15,23,
 .t-cell{border:1px solid #1b2436}
 .t-cell.on{background:var(--green)}
 
+.zoom-bar{display:none;align-items:center;gap:4px;height:36px;padding:0 6px;border-radius:999px;border:1px solid var(--border);background:var(--glass);backdrop-filter:blur(16px)}
+.zbtn{border:0;background:transparent;color:var(--text);font:700 13px/1 inherit;padding:6px 10px;border-radius:999px;cursor:pointer}
+.zbtn:hover{background:var(--glass-strong)}
+body.showcase-mode .zoom-bar{display:inline-flex}
 body.showcase-mode .below-fold,
 body.showcase-mode .dock-wrap{display:none}
 body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:30px 44px}
@@ -287,6 +291,7 @@ body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;ju
         <button class="tdot" data-theme="theme-amber" style="background:#f59e0b" title="Vàng hổ phách"></button>
         <button class="tdot" data-theme="theme-light" style="background:#e2e8f0" title="Trắng Apple Store"></button>
       </div>
+      <div class="zoom-bar" title="Phóng to / Thu nhỏ khi trình chiếu (+ / - / 0 hoặc Ctrl + cuộn chuột)"><button class="zbtn" type="button" onclick="stepZoom(-0.1)">−</button><button class="zbtn" id="zoomLbl" type="button" onclick="setZoom(1)">100%</button><button class="zbtn" type="button" onclick="stepZoom(0.1)">+</button></div>
       <button class="glass-pill" id="showcaseBtn" type="button">Trình chiếu</button>
       <button class="glass-pill" id="copySalesTopBtn" type="button">Copy báo giá</button>
       <a class="glass-pill accent" id="topCtaBtn" href="./WinDesk.zip" download>Tải WinDesk</a>
@@ -381,9 +386,9 @@ body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;ju
     </div>
 
     <div class="below-fold">
-      <div class="box" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px">
+      <div class="box" id="deepBox" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px">
         <div>
-          <div style="font-weight:700;font-size:15px" id="deepTitle">Soi sâu phần cứng Windows (WinDesk 4.0.0)</div>
+          <div style="font-weight:700;font-size:15px" id="deepTitle">Soi sâu phần cứng Windows (WinDesk 4.0.4)</div>
           <div style="color:var(--muted);font-size:13px;margin-top:2px" id="deepSub">Bấm Copy lệnh -> nhấn Win + R -> Ctrl + V -> Enter để soi CPU đời/năm, khe RAM trống, SSD SMART, Pin chai &amp; xuất ảnh phiếu Zalo:</div>
         </div>
         <div class="row">
@@ -518,7 +523,7 @@ body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;ju
       </div>
     </div>
 
-    <div class="sec-h">Ứng dụng WinDesk 4.0.0 cho Windows (CPU Đời/Năm · Khe RAM · SSD SMART · Xuất ảnh phiếu Zalo)</div>
+    <div class="sec-h">Ứng dụng WinDesk 4.0.4 cho Windows (CPU Đời/Năm · Khe RAM · SSD SMART · Xuất ảnh phiếu Zalo)</div>
     <div class="box">
       <div class="row" style="margin-bottom:12px">
         <a class="btn accent" href="./WinDesk.zip" download>Tải bản nén WinDesk (.zip)</a>
@@ -594,16 +599,26 @@ function openPanel(name) {
 }
 document.querySelectorAll('#dock .dock-btn').forEach(b => b.onclick = () => openPanel(b.dataset.panel));
 
+let scZoom=1;
+function setZoom(v){
+  scZoom=Math.max(0.7,Math.min(1.6,Math.round(v*10)/10));
+  document.querySelector('.shell').style.zoom=scZoom;
+  const lbl=document.getElementById('zoomLbl'); if(lbl) lbl.textContent=Math.round(scZoom*100)+'%';
+}
+function stepZoom(d){setZoom(scZoom+d);}
+window.addEventListener('wheel',e=>{
+  if(document.body.classList.contains('showcase-mode')&&e.ctrlKey){e.preventDefault();stepZoom(e.deltaY<0?0.1:-0.1);}
+},{passive:false});
 function toggleShowcase() {
   const on = document.body.classList.toggle('showcase-mode');
   document.getElementById('showcaseBtn').textContent = on ? 'Thoát (Esc)' : 'Trình chiếu';
   if (on) { openPanel('overview'); if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); }
-  else { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
+  else { setZoom(1); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
 }
 document.getElementById('showcaseBtn').onclick = toggleShowcase;
 document.addEventListener('fullscreenchange', () => {
   if (!document.fullscreenElement && document.body.classList.contains('showcase-mode')) {
-    document.body.classList.remove('showcase-mode'); document.getElementById('showcaseBtn').textContent = 'Trình chiếu';
+    document.body.classList.remove('showcase-mode'); setZoom(1); document.getElementById('showcaseBtn').textContent = 'Trình chiếu';
   }
 });
 
@@ -633,13 +648,25 @@ document.getElementById('copyWinBtn').onclick = () => copyText(document.getEleme
 function detectGpu() {
   try {
     const c = document.createElement('canvas');
-    const gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+    const opts = { powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false };
+    const gl = c.getContext('webgl2', opts) || c.getContext('webgl', opts) || c.getContext('experimental-webgl', opts);
     if (!gl) return { name: 'Không hỗ trợ WebGL', vendor: '' };
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     if (ext) {
       const r = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) || '';
       const v = gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) || '';
-      const clean = r.replace(/^ANGLE \(([^,]+,\s*)?/i, '').replace(/^ANGLE Metal Renderer:\s*/i, '').replace(/\(0x[0-9a-f]+\)/gi, '').replace(/Direct3D\d*.*$/i, '').replace(/D3D\d*.*$/i, '').replace(/vs_\d+_\d+.*$/i, '').replace(/OpenGL.*$/i, '').replace(/,\s*Unspecified Version/i, '').replace(/\(R\)|\(TM\)/gi, '').replace(/[),\s]+$/, '').replace(/\s{2,}/g, ' ').trim();
+      const clean = r
+        .replace(/^ANGLE \(([^,]+,\s*)?/i, '')
+        .replace(/^ANGLE Metal Renderer:\s*/i, '')
+        .replace(/\(0x[0-9a-f]+\)/gi, '')
+        .replace(/Direct3D\d*.*$/i, '')
+        .replace(/D3D\d*.*$/i, '')
+        .replace(/vs_\d+_\d+.*$/i, '')
+        .replace(/OpenGL.*$/i, '')
+        .replace(/,\s*Unspecified Version/i, '')
+        .replace(/\(R\)|\(TM\)/gi, '')
+        .replace(/[),\s]+$/, '')
+        .replace(/\s{2,}/g, ' ').trim();
       return { name: clean || r || 'GPU WebGL', vendor: v };
     }
     return { name: gl.getParameter(gl.RENDERER) || 'GPU WebGL', vendor: '' };
@@ -658,26 +685,50 @@ function setBatRing(pct) {
 
 async function readAllSystemInfo() {
   const ua = navigator.userAgent;
-  const isMac = /Mac/i.test(ua);
+  const isIPhone = /iPhone|iPod/i.test(ua);
+  const isIPad = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+  const isAndroid = /Android/i.test(ua);
+  const isMobile = isIPhone || isIPad || isAndroid;
+  const isMac = /Macintosh|Mac OS X/i.test(ua) && !isIPhone && !isIPad;
+  const isWindows = /Windows/i.test(ua);
   const cores = navigator.hardwareConcurrency || 0;
   const dpr = window.devicePixelRatio || 1;
   const phyW = Math.round(screen.width * dpr);
   const phyH = Math.round(screen.height * dpr);
   const gpu = detectGpu();
 
-  if (isMac) {
-    const cta = document.getElementById('topCtaBtn');
-    cta.textContent = 'Check MacBook (MDM)';
-    cta.removeAttribute('download'); cta.href = '#';
-    cta.onclick = e => { e.preventDefault(); openPanel('deep'); };
+  const cta = document.getElementById('topCtaBtn');
+  const deepBox = document.getElementById('deepBox');
+  const deepDock = document.querySelector('#dock .dock-btn[data-panel="deep"]');
+  if (isMobile) {
+    if (deepBox) deepBox.style.display = 'none';
+    if (deepDock) deepDock.style.display = 'none';
+    if (cta) {
+      cta.textContent = 'Test cảm ứng';
+      cta.removeAttribute('download');
+      cta.href = '#';
+      cta.onclick = e => { e.preventDefault(); openPanel('mouse'); };
+    }
+  } else if (isMac) {
+    if (deepBox) deepBox.style.display = 'flex';
+    if (deepDock) deepDock.style.display = '';
+    if (cta) {
+      cta.textContent = 'Check MacBook (MDM)';
+      cta.removeAttribute('download');
+      cta.href = '#';
+      cta.onclick = e => { e.preventDefault(); openPanel('deep'); };
+    }
     document.getElementById('deepTitle').textContent = 'Soi sâu MacBook (MDM · Bypass /etc/hosts · Kernel Panic · Công suất sạc · Pin)';
     document.getElementById('deepSub').textContent = 'Bấm Copy lệnh -> mở Terminal (Cmd + Space -> terminal) -> Cmd + V -> Enter:';
     document.getElementById('deepCmd').textContent = 'curl -sL https://laptop.hoangphat360.vn/mac.sh | bash';
+  } else {
+    if (deepBox) deepBox.style.display = 'flex';
+    if (deepDock) deepDock.style.display = '';
   }
 
-  let osLabel = isMac ? 'macOS' : (/Windows/i.test(ua) ? 'Windows' : 'Thiết bị');
-  let archLabel = /ARM|Apple/i.test(gpu.name) ? 'ARM 64-bit' : 'x64 64-bit';
-  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+  let osLabel = isIPhone ? 'iOS (iPhone)' : (isIPad ? 'iPadOS (iPad)' : (isAndroid ? 'Android' : (isMac ? 'macOS' : (isWindows ? 'Windows' : 'Thiết bị'))));
+  let archLabel = (isIPhone || isIPad || /ARM|Apple/i.test(gpu.name)) ? 'ARM 64-bit' : 'x64 64-bit';
+  if (!isMobile && navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
     try {
       const hi = await navigator.userAgentData.getHighEntropyValues(['architecture', 'bitness', 'platform', 'platformVersion']);
       if (hi.platform) {
@@ -690,53 +741,69 @@ async function readAllSystemInfo() {
     } catch (e) {}
   }
 
-  document.getElementById('devName').textContent = isMac ? ('MacBook · ' + gpu.name) : ('Laptop ' + osLabel + ' · ' + gpu.name);
+  // Clean machine title (avoid falsely calling Desktop PC a "Laptop" or iPhone a "MacBook")
+  if (isIPhone) document.getElementById('devName').textContent = 'iPhone · ' + phyW + '×' + phyH;
+  else if (isIPad) document.getElementById('devName').textContent = 'iPad · ' + phyW + '×' + phyH;
+  else if (isAndroid) document.getElementById('devName').textContent = 'Thiết bị Android';
+  else if (isMac) document.getElementById('devName').textContent = 'MacBook · ' + gpu.name;
+  else document.getElementById('devName').textContent = 'Máy tính ' + osLabel;
 
   // CPU
   document.getElementById('tagArch').textContent = archLabel;
-  document.getElementById('hwCpu').textContent = cores ? (cores + ' luồng') : '—';
-  document.getElementById('barCpu').style.width = Math.min(100, Math.max(20, (cores / 16) * 100)) + '%';
-  document.getElementById('hwCpuSub').textContent = osLabel + ' · Kiến trúc ' + archLabel + ' · Ngôn ngữ: ' + (navigator.language || 'vi');
+  document.getElementById('hwCpu').textContent = cores ? (cores + ' luồng') : 'Trình duyệt ẩn';
+  document.getElementById('barCpu').style.width = cores ? Math.min(100, Math.max(20, (cores / 16) * 100)) + '%' : '35%';
+  document.getElementById('hwCpuSub').textContent = osLabel + ' · ' + archLabel + (isWindows ? ' · Xem đúng tên CPU trên WinDesk' : '');
 
   // RAM
   const mem = navigator.deviceMemory;
   document.getElementById('hwRam').textContent = mem ? ('≥ ' + mem + ' GB') : 'Trình duyệt ẩn';
   document.getElementById('barRam').style.width = mem ? Math.min(100, Math.round((mem / 32) * 100)) + '%' : '35%';
-  document.getElementById('hwRamSub').textContent = isMac ? 'Xem dung lượng & loại RAM chuẩn bằng lệnh Check MacBook' : 'Xem khe trống & nâng cấp tối đa bằng app WinDesk';
+  document.getElementById('hwRamSub').textContent = isMobile
+    ? 'Trình duyệt di động ẩn thông số RAM chi tiết'
+    : (isMac ? 'Xem dung lượng & loại RAM chuẩn bằng lệnh Check MacBook' : 'Xem dung lượng thật & khe RAM trống bằng app WinDesk');
 
   // GPU
   document.getElementById('hwGpu').textContent = gpu.name;
-  document.getElementById('hwDisk').textContent = isMac ? 'Apple SSD (NVMe)' : 'Ổ hệ thống (SSD)';
-  document.getElementById('hwDiskSub').textContent = isMac ? 'Chạy lệnh Check MacBook để đọc Tổng/Trống & SMART Verified' : 'Chạy WinDesk để đọc Tổng/Trống, Nâng cấp & sức khỏe SMART';
-  document.getElementById('hwGpuSub').textContent = gpu.vendor ? ('Hãng: ' + gpu.vendor + ' · Tăng tốc phần cứng WebGL') : 'Đọc trực tiếp qua WebGL';
+  document.getElementById('hwGpuSub').textContent = isWindows
+    ? 'GPU trình duyệt đang dùng · Mở WinDesk để xem đủ cả card rời & VRAM'
+    : (gpu.vendor ? ('Hãng: ' + gpu.vendor + ' · WebGL') : 'Đọc trực tiếp qua WebGL');
+
+  // Disk
+  document.getElementById('hwDisk').textContent = isMobile ? 'Bộ nhớ trong' : (isMac ? 'Apple SSD (NVMe)' : 'Ổ hệ thống (SSD)');
+  document.getElementById('hwDiskSub').textContent = isMobile
+    ? 'Trình duyệt di động không cấp quyền đọc dung lượng bộ nhớ'
+    : (isMac ? 'Chạy lệnh Check MacBook để đọc Tổng/Trống & SMART Verified' : 'Chạy WinDesk để đọc Tổng/Trống, Nâng cấp & sức khỏe SMART');
 
   // Battery
   let batText = 'Trình duyệt ẩn', batShort = 'N/A';
   if (navigator.getBattery) {
     try {
       const b = await navigator.getBattery();
+      const isDesktopPower = b.charging && b.level === 1 && b.chargingTime === 0 && !isFinite(b.dischargingTime);
       const pct = Math.round(b.level * 100);
-      const chg = b.charging ? 'Đang cắm sạc' : 'Đang dùng pin';
+      const chg = isDesktopPower && isWindows ? 'Nguồn điện trực tiếp' : (b.charging ? 'Đang cắm sạc' : 'Đang dùng pin');
       document.getElementById('hwBat').textContent = pct + '%';
       document.getElementById('tagBat').textContent = chg;
       setBatRing(pct);
-      document.getElementById('hwBatSub').textContent = isMac ? 'Soi số lần sạc (Cycle) & độ chai pin trong Check MacBook' : 'Soi độ chai pin (%) & số lần sạc trên app WinDesk';
+      document.getElementById('hwBatSub').textContent = isMobile
+        ? 'Trạng thái pin hiện tại (xem độ chai pin trong Cài đặt máy)'
+        : (isMac ? 'Soi số lần sạc (Cycle) & độ chai pin trong Check MacBook' : 'Soi độ chai pin (%) & số lần sạc trên app WinDesk');
       batText = pct + '% (' + chg + ')'; batShort = pct + '% · ' + chg;
     } catch (e) { setBatRing(null); }
   } else {
     document.getElementById('hwBat').textContent = 'N/A';
-    document.getElementById('tagBat').textContent = 'Safari ẩn';
+    document.getElementById('tagBat').textContent = isMobile ? 'iOS ẩn pin' : 'Safari ẩn';
     setBatRing(null);
-    document.getElementById('hwBatSub').textContent = 'Mở Chrome/Cốc Cốc hoặc chạy lệnh Check MacBook';
+    document.getElementById('hwBatSub').textContent = isMobile
+      ? 'Safari iOS/iPadOS không cho web đọc % pin'
+      : 'Mở Chrome/Cốc Cốc hoặc chạy lệnh Check MacBook';
   }
 
   // Network & Media
   const online = navigator.onLine;
   const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-
   document.getElementById('heroBadge').textContent = online ? '✓ ĐÃ KIỂM ĐỊNH · SẴN SÀNG' : 'CHẾ ĐỘ NGOẠI TUYẾN';
   const netExtra = conn ? ((conn.effectiveType ? conn.effectiveType.toUpperCase() : 'Wi-Fi') + (conn.downlink ? ' · ~' + conn.downlink + ' Mbps' : '') + (conn.rtt ? ' · Ping ' + conn.rtt + 'ms' : '')) : 'Kết nối mạng ổn định';
-
 
   let mediaSummary = 'Đã sẵn sàng';
   if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
@@ -748,7 +815,6 @@ async function readAllSystemInfo() {
       mediaSummary = cams + ' Cam · ' + mics + ' Mic · ' + spks + ' Loa';
     } catch (e) {}
   }
-
 
   // Screen Hz + Mini Badges
   let frames = 0, start = performance.now();
@@ -808,7 +874,7 @@ document.querySelectorAll('[data-color]').forEach(b => b.onclick = () => openScr
 scrOverlay.onclick = () => { if (scrIdx + 1 >= screenModes.length) closeScreenTest(); else { scrIdx++; renderScreenMode(); } };
 
 // Keyboard
-let kbLayout = /Mac/i.test(navigator.userAgent) ? 'mac' : 'win';
+let kbLayout = (/Macintosh|Mac OS X/i.test(navigator.userAgent) && !/iPhone|iPad|iPod/i.test(navigator.userAgent)) ? 'mac' : 'win';
 const testedKeys = new Set(), kbEls = new Map();
 function buildKeyboard() {
   const isMac = kbLayout === 'mac';
@@ -858,7 +924,7 @@ window.addEventListener('keydown', e => {
     if (e.key === 'r' || e.key === 'R') resetTouchGrid();
     return;
   }
-  if (e.key === 'Escape' && document.body.classList.contains('showcase-mode')) { toggleShowcase(); return; }
+  if (document.body.classList.contains('showcase-mode')) { if (e.key === 'Escape') { toggleShowcase(); return; } if (e.key === '+' || e.key === '=') { e.preventDefault(); stepZoom(0.1); return; } if (e.key === '-') { e.preventDefault(); stepZoom(-0.1); return; } if (e.key === '0') { e.preventDefault(); setZoom(1); return; } }
   if (document.getElementById('panel-keyboard').classList.contains('active')) {
     e.preventDefault(); testedKeys.add(e.code);
     const el = kbEls.get(e.code); if (el) el.classList.add('active', 'tested');

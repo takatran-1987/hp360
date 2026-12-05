@@ -133,6 +133,9 @@ cat > "$OUT_FILE" <<EOF
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Phiếu Kiểm Định MacBook · HoangPhat360.Vn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#020508;--glow1:rgba(12,175,200,.42);--glow2:rgba(10,96,120,.28);
@@ -146,7 +149,7 @@ body.theme-light{--bg:#eef3fa;--glow1:rgba(115,175,255,.35);--glow2:rgba(180,210
 *{box-sizing:border-box}
 html,body{
   margin:0;min-height:100vh;color:var(--text);
-  font:14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;
+  font:14px/1.55 "Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"SF Pro Display",sans-serif;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
   background-color:#03060c;
   background-image:
     radial-gradient(ellipse 62% 24% at 32% 8%, rgba(16,178,198,.62), transparent 72%),
@@ -205,7 +208,7 @@ body.theme-light .b.ok{color:#15803d}body.theme-light .b.warn{color:#b45309}body
 .gcard.c-emerald{background:linear-gradient(180deg,rgba(54,84,74,.52),rgba(16,52,42,.80) 52%,rgba(22,176,112,.88));border-color:rgba(110,231,183,.45)}
 .gcard-head,.gcard-mid,.gcard-sub,.bar{position:relative;z-index:1}
 .gcard-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.gcard-cap{font-size:12.5px;font-weight:700;color:rgba(255,255,255,.86)}
+.gcard-cap{font-size:18px;font-weight:800;letter-spacing:.7px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.3)}
 .gcard-tag{font-size:11.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.22);padding:3px 9px;border-radius:999px}
 .gcard-mid{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0 4px}
 .gcard-val{font-size:clamp(20px,2.1vw,28px);font-weight:700;line-height:1.2;color:#fff;word-break:break-word}
@@ -224,6 +227,10 @@ tr:last-child th,tr:last-child td{border-bottom:0}
 .footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;font-size:12.5px;color:var(--muted)}
 .qr{width:70px;height:70px;border-radius:8px;background:#fff;padding:4px;flex-shrink:0}
 
+.zoom-bar{display:none;align-items:center;gap:4px;height:38px;padding:0 6px;border-radius:999px;border:1px solid var(--border);background:var(--glass);backdrop-filter:blur(16px)}
+.zbtn{border:0;background:transparent;color:var(--text);font:700 13px/1 inherit;padding:6px 10px;border-radius:999px;cursor:pointer}
+.zbtn:hover{background:var(--glass-strong)}
+body.showcase-mode .zoom-bar{display:inline-flex}
 body.showcase-mode .below-fold{display:none}
 body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;justify-content:center}
 @media (max-width:920px){.grid-6{grid-template-columns:repeat(2,1fr)}.shell{padding:18px 16px}}
@@ -249,6 +256,7 @@ body.showcase-mode .shell{min-height:100vh;display:flex;flex-direction:column;ju
         <button class="tdot" data-theme="theme-amber" style="background:#f59e0b"></button>
         <button class="tdot" data-theme="theme-light" style="background:#e2e8f0"></button>
       </div>
+      <div class="zoom-bar" title="Phóng to / Thu nhỏ (+ / - / 0)"><button class="zbtn" onclick="stepZoom(-0.1)">−</button><button class="zbtn" id="zoomLbl" onclick="setZoom(1)">100%</button><button class="zbtn" onclick="stepZoom(0.1)">+</button></div>
       <button class="pill-btn" id="showcaseBtn" onclick="toggleShowcase()">Trình chiếu</button>
       <button class="pill-btn accent" onclick="copySalesPost(this)">Copy báo giá Zalo</button>
       <button class="pill-btn" onclick="window.print()">In / Lưu PDF</button>
@@ -336,14 +344,24 @@ document.querySelectorAll('.tdot').forEach(btn => {
     btn.classList.add('on');
   };
 });
+let scZoom=1;
+function setZoom(v){
+  scZoom=Math.max(0.7,Math.min(1.6,Math.round(v*10)/10));
+  document.querySelector('.shell').style.zoom=scZoom;
+  const lbl=document.getElementById('zoomLbl'); if(lbl) lbl.textContent=Math.round(scZoom*100)+'%';
+}
+function stepZoom(d){setZoom(scZoom+d);}
+window.addEventListener('wheel',e=>{
+  if(document.body.classList.contains('showcase-mode')&&e.ctrlKey){e.preventDefault();stepZoom(e.deltaY<0?0.1:-0.1);}
+},{passive:false});
 function toggleShowcase(){
   const on = document.body.classList.toggle('showcase-mode');
   document.getElementById('showcaseBtn').textContent = on ? 'Thoát (Esc)' : 'Trình chiếu';
   if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
-  else if (!on && document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  else { setZoom(1); if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }
 }
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && document.body.classList.contains('showcase-mode')) toggleShowcase();
+  if (document.body.classList.contains('showcase-mode')) { if (e.key === 'Escape') toggleShowcase(); else if (e.key === '+' || e.key === '=') { e.preventDefault(); stepZoom(0.1); } else if (e.key === '-') { e.preventDefault(); stepZoom(-0.1); } else if (e.key === '0') { e.preventDefault(); setZoom(1); } }
 });
 function copySalesPost(btn){
   const text = [
