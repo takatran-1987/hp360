@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "4.0.0";
+    private const string AppVersion = "4.0.1";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -1118,15 +1118,7 @@ internal sealed class WinDesk : Form
                 var diskModels = disk == null ? new List<string>() : ReadSystemDriveModels(disk.Name);
                 string diskSpec = disk == null ? "" : disk.Name + " · " + (Convert.ToDouble(disk.Total) / 1000000000).ToString("0.#") + " GB";
                 if (diskModels.Count > 0) diskSpec = string.Join(" / ", diskModels) + " · " + diskSpec;
-                var videoMemory = HardwareDetails.ReadVideoMemory();
-                var video = Read("SELECT Name,DriverVersion FROM Win32_VideoController", row =>
-                {
-                    string name = Convert.ToString(row["Name"]).Trim();
-                    ulong bytes;
-                    string vram = videoMemory.TryGetValue(name, out bytes)
-                        ? (bytes / 1073741824d).ToString("0.##") + " GiB VRAM riêng" : "VRAM riêng: chưa đọc được";
-                    return name + "\r\n" + vram + " · Driver " + row["DriverVersion"];
-                });
+                var video = ReadAllGpus().Select(g => g.DisplayLine).ToList();
                 string serial = Read("SELECT SerialNumber FROM Win32_BIOS",
                     row => Convert.ToString(row["SerialNumber"]).Trim()).FirstOrDefault(IsDeviceSerial);
                 if (serial == null)
@@ -1810,6 +1802,118 @@ internal sealed class WinDesk : Form
         }
     }
 
+    private sealed class GpuInfo
+    {
+        public string RawName;
+        public string CleanName;
+        public string Driver;
+        public ulong VramBytes;
+        public bool IsDiscrete;
+        public string DisplayLine;
+    }
+
+    private static string NormalizeGpuKey(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "";
+        return Regex.Replace(name.Replace("(R)", "").Replace("(TM)", ""), @"\s+", " ").Trim().ToLowerInvariant();
+    }
+
+    private static bool IsVirtualGpu(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return true;
+        string n = name.ToLowerInvariant();
+        return n.Contains("microsoft basic") || n.Contains("parsec") || n.Contains("virtual display") || n.Contains("citrix") || n.Contains("remote display");
+    }
+
+    private static bool LooksDiscreteGpu(string name, ulong vramBytes)
+    {
+        if (vramBytes >= 1610612736UL) return true; // >= 1.5 GiB dedicated VRAM
+        string n = (name ?? "").ToLowerInvariant();
+        return n.Contains("nvidia") || n.Contains("geforce") || n.Contains("rtx") || n.Contains("gtx")
+            || n.Contains("quadro") || n.Contains("radeon rx") || n.Contains("radeon pro")
+            || n.Contains("arc a") || n.Contains("arc b");
+    }
+
+    private static List<GpuInfo> ReadAllGpus()
+    {
+        var dxgi = HardwareDetails.ReadVideoMemory();
+        var reg = HardwareDetails.ReadRegistryVideoMemory();
+
+        Func<string, ulong> findVram = raw =>
+        {
+            ulong b;
+            if (dxgi.TryGetValue(raw, out b) && b > 0) return b;
+            if (reg.TryGetValue(raw, out b) && b > 0) return b;
+            string key = NormalizeGpuKey(raw);
+            foreach (var kv in dxgi)
+                if (NormalizeGpuKey(kv.Key) == key && kv.Value > 0) return kv.Value;
+            foreach (var kv in reg)
+                if (NormalizeGpuKey(kv.Key) == key && kv.Value > 0) return kv.Value;
+            return 0;
+        };
+
+        var wmiList = Read("SELECT Name,DriverVersion,AdapterRAM FROM Win32_VideoController", row =>
+        {
+            string raw = Convert.ToString(row["Name"]).Trim();
+            string clean = Regex.Replace(raw.Replace("(R)", "").Replace("(TM)", ""), @"\s+", " ").Trim();
+            string driver = Convert.ToString(row["DriverVersion"]).Trim();
+            ulong vram = findVram(raw);
+            if (vram == 0 && row["AdapterRAM"] != null)
+            {
+                try
+                {
+                    ulong wmiRam = Convert.ToUInt64(row["AdapterRAM"]);
+                    if (wmiRam > 0 && wmiRam < 4293918720UL) vram = wmiRam;
+                }
+                catch { }
+            }
+            bool discrete = LooksDiscreteGpu(clean, vram);
+            string vramText = vram >= 1073741824UL
+                ? Math.Round(vram / 1073741824d, 1).ToString("0.#") + " GB VRAM riêng"
+                : (vram >= 134217728UL ? Math.Round(vram / 1048576d, 0).ToString("0") + " MB VRAM riêng" : "VRAM tích hợp / chia sẻ");
+            return new GpuInfo
+            {
+                RawName = raw,
+                CleanName = clean,
+                Driver = driver,
+                VramBytes = vram,
+                IsDiscrete = discrete,
+                DisplayLine = clean + "\r\n" + vramText + (string.IsNullOrEmpty(driver) ? "" : " · Driver " + driver)
+            };
+        });
+
+        // Also include any DXGI discrete adapter that WMI missed
+        foreach (var kv in dxgi)
+        {
+            if (IsVirtualGpu(kv.Key)) continue;
+            string key = NormalizeGpuKey(kv.Key);
+            if (!wmiList.Any(g => NormalizeGpuKey(g.RawName) == key))
+            {
+                string clean = Regex.Replace(kv.Key.Replace("(R)", "").Replace("(TM)", ""), @"\s+", " ").Trim();
+                bool discrete = LooksDiscreteGpu(clean, kv.Value);
+                string vramText = kv.Value >= 1073741824UL
+                    ? Math.Round(kv.Value / 1073741824d, 1).ToString("0.#") + " GB VRAM riêng"
+                    : "VRAM tích hợp / chia sẻ";
+                wmiList.Add(new GpuInfo
+                {
+                    RawName = kv.Key,
+                    CleanName = clean,
+                    Driver = "",
+                    VramBytes = kv.Value,
+                    IsDiscrete = discrete,
+                    DisplayLine = clean + "\r\n" + vramText
+                });
+            }
+        }
+
+        var real = wmiList.Where(g => !IsVirtualGpu(g.RawName)).ToList();
+        var list = real.Count > 0 ? real : wmiList;
+        return list
+            .OrderByDescending(g => g.IsDiscrete ? 1 : 0)
+            .ThenByDescending(g => g.VramBytes)
+            .ToList();
+    }
+
     private static string CollectSnapshotJson()
     {
         var usage = HardwareDetails.ReadUsage();
@@ -1874,15 +1978,8 @@ internal sealed class WinDesk : Form
         string diskSpec = disk == null ? "" : disk.Name + " · " + (Convert.ToDouble(disk.Total) / 1000000000).ToString("0.#") + " GB";
         if (diskModels.Count > 0) diskSpec = string.Join(" / ", diskModels) + " · " + diskSpec;
 
-        var videoMemory = HardwareDetails.ReadVideoMemory();
-        var video = Read("SELECT Name,DriverVersion FROM Win32_VideoController", row =>
-        {
-            string name = Convert.ToString(row["Name"]).Trim().Replace("(R)", "").Replace("(TM)", "").Replace("  ", " ");
-            ulong bytes;
-            string vram = videoMemory.TryGetValue(Convert.ToString(row["Name"]).Trim(), out bytes)
-                ? (bytes / 1073741824d).ToString("0.##") + " GiB VRAM riêng" : "VRAM tích hợp / chia sẻ";
-            return name + "\r\n" + vram + " · Driver " + row["DriverVersion"];
-        });
+        var gpus = ReadAllGpus();
+        var video = gpus.Select(g => g.DisplayLine).ToList();
 
         string serial = Read("SELECT SerialNumber FROM Win32_BIOS", row => Convert.ToString(row["SerialNumber"]).Trim()).FirstOrDefault(IsDeviceSerial)
             ?? Read("SELECT IdentifyingNumber FROM Win32_ComputerSystemProduct", row => Convert.ToString(row["IdentifyingNumber"]).Trim()).FirstOrDefault(IsDeviceSerial);
@@ -1905,8 +2002,10 @@ internal sealed class WinDesk : Form
         string scrSub = primaryScreen == null ? "" : primaryScreen.Description.Replace("\r\n", " · ");
         string batTitle = battery.Health.HasValue ? ("Sức khỏe: " + battery.Health.Value + "%") : FirstLine(battery.Text);
         string batSub = FirstLine(battery.Text);
-        string gpuTitle = video.Count > 0 ? FirstLine(video[0]) : "GPU";
-        string gpuSub = video.Count > 0 ? string.Join(" | ", video.Select(v => v.Replace("\r\n", " · "))) : "";
+        string gpuTitle = gpus.Count > 0
+            ? (gpus[0].CleanName + (gpus[0].VramBytes >= 1073741824UL ? " (" + Math.Round(gpus[0].VramBytes / 1073741824d, 1).ToString("0.#") + " GB)" : ""))
+            : "GPU";
+        string gpuSub = gpus.Count > 0 ? string.Join("  |  ", gpus.Select(g => g.DisplayLine.Replace("\r\n", " · "))) : "";
 
         // Badges
         var badges = new List<string>();

@@ -91,7 +91,13 @@ internal static class HardwareDetails
                     var describe = (GetDescription)Marshal.GetDelegateForFunctionPointer(Method(adapter, 8), typeof(GetDescription));
                     AdapterDescription data;
                     if (describe(adapter, out data) >= 0 && !string.IsNullOrWhiteSpace(data.Name))
-                        result[data.Name.Trim()] = data.DedicatedVideoMemory.ToUInt64();
+                    {
+                        string gName = data.Name.Trim();
+                        ulong mem = data.DedicatedVideoMemory.ToUInt64();
+                        ulong existing;
+                        if (!result.TryGetValue(gName, out existing) || mem > existing)
+                            result[gName] = mem;
+                    }
                 }
                 finally { Marshal.Release(adapter); }
             }
@@ -99,6 +105,49 @@ internal static class HardwareDetails
         finally { Marshal.Release(factory); }
         return result;
     }
+
+    public static Dictionary<string, ulong> ReadRegistryVideoMemory()
+    {
+        var result = new Dictionary<string, ulong>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using (var baseKey = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}"))
+            {
+                if (baseKey == null) return result;
+                foreach (string subName in baseKey.GetSubKeyNames())
+                {
+                    if (subName.Length != 4) continue;
+                    try
+                    {
+                        using (var sub = baseKey.OpenSubKey(subName))
+                        {
+                            if (sub == null) continue;
+                            string desc = Convert.ToString(sub.GetValue("DriverDesc"));
+                            if (string.IsNullOrWhiteSpace(desc)) continue;
+                            desc = desc.Trim();
+                            object qw = sub.GetValue("HardwareInformation.qwMemorySize");
+                            ulong bytes = 0;
+                            if (qw is long) bytes = (ulong)(long)qw;
+                            else if (qw is ulong) bytes = (ulong)qw;
+                            else if (qw is int && (int)qw > 0) bytes = (ulong)(int)qw;
+                            else if (qw is byte[] && ((byte[])qw).Length >= 8) bytes = BitConverter.ToUInt64((byte[])qw, 0);
+                            else if (qw is byte[] && ((byte[])qw).Length >= 4) bytes = BitConverter.ToUInt32((byte[])qw, 0);
+                            if (bytes > 0)
+                            {
+                                ulong existing;
+                                if (!result.TryGetValue(desc, out existing) || bytes > existing)
+                                    result[desc] = bytes;
+                            }
+                        }
+                    }
+                    catch { }
+                }
+            }
+        }
+        catch { }
+        return result;
+    }
+
 
     [StructLayout(LayoutKind.Explicit, Size = 220)]
     private struct DisplayMode
