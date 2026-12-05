@@ -249,7 +249,7 @@ html,body{
     linear-gradient(180deg,#071929 0%,#040914 48%,#020408 100%);
   background-attachment:fixed;
 }
-.shell{max-width:1240px;margin:0 auto;padding:24px 32px 120px}
+.shell{max-width:1240px;margin:0 auto;padding:22px 32px 136px}
 .topbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;margin-bottom:20px}
 .clock-group{display:flex;align-items:center;gap:16px}
 .clock{font-size:40px;font-weight:300;letter-spacing:1px;line-height:1}
@@ -294,12 +294,12 @@ body.theme-light .mbadge.ok{color:#15803d}
 .c-disney{background:linear-gradient(180deg,rgba(112,136,150,.58),rgba(16,96,124,.84) 50%,rgba(20,218,232,.92));border-color:rgba(135,246,255,.72);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),0 0 34px rgba(20,218,232,.40)}
 .c-emerald{background:linear-gradient(180deg,rgba(54,84,74,.52),rgba(16,52,42,.80) 52%,rgba(22,176,112,.88));border-color:rgba(110,231,183,.45)}
 .gt,.gm,.gb{position:relative;z-index:1}.gt{display:flex;justify-content:space-between;align-items:center}
-.cap{font-size:12.5px;font-weight:700;letter-spacing:.4px;color:rgba(255,255,255,.88)}
+.cap{font-size:18px;font-weight:800;letter-spacing:.8px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.3)}
 .tag{font-size:11.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.24);padding:3px 9px;border-radius:999px}
 .gm{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 4px}
-.val{font-size:clamp(18px,1.95vw,25px);font-weight:700;line-height:1.22;color:#fff;word-break:break-word}
+.val{font-size:clamp(21px,2.2vw,28px);font-weight:700;line-height:1.2;color:#fff;word-break:break-word}
 .ico{width:42px;height:42px;border-radius:12px;flex-shrink:0;background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.28);display:flex;align-items:center;justify-content:center}
-.sub{font-size:12.5px;color:rgba(245,250,255,.90);line-height:1.42}
+.sub{font-size:13px;color:rgba(245,250,255,.92);line-height:1.42}
 .bar{height:6px;border-radius:999px;background:rgba(0,0,0,.28);overflow:hidden;margin:8px 0 6px}
 .bar-fill{height:100%;border-radius:999px;background:#fff;width:0%;transition:width .55s ease;box-shadow:0 0 10px rgba(255,255,255,.75)}
 .ring{position:relative;width:64px;height:64px;flex-shrink:0}.ring svg{width:64px;height:64px;transform:rotate(-90deg)}

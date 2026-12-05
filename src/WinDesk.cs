@@ -16,7 +16,7 @@ using System.Windows.Forms;
 internal sealed class WinDesk : Form
 {
     private const string Origin = "https://laptop.hoangphat360.vn";
-    private const string AppVersion = "4.0.1";
+    private const string AppVersion = "4.0.2";
     private static readonly Color CanvasColor = Color.FromArgb(15, 17, 26);
     private static readonly Color SurfaceColor = Color.FromArgb(28, 31, 44);
     private static readonly Color ControlColor = Color.FromArgb(42, 46, 62);
@@ -1834,6 +1834,52 @@ internal sealed class WinDesk : Form
             || n.Contains("arc a") || n.Contains("arc b");
     }
 
+    private static string CleanCpuRetail(string raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "CPU";
+        string s = raw.Replace("(R)", "").Replace("(TM)", "").Replace("CPU", "").Replace("@", "");
+        s = Regex.Replace(s, @"^\d+(st|nd|rd|th)\s+Gen\s+", "", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"\bIntel\s+", "", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"\bAMD\s+", "", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"\bwith\s+Radeon.*$", "", RegexOptions.IgnoreCase);
+        s = Regex.Replace(s, @"\s+", " ").Trim();
+        return s;
+    }
+
+    private static string RoundRetailGb(double gb)
+    {
+        if (gb <= 0) return "";
+        if (gb >= 3600) return "4TB";
+        if (gb >= 1750) return "2TB";
+        if (gb >= 880) return "1TB";
+        if (gb >= 440 && gb <= 540) return "512GB";
+        if (gb >= 220 && gb <= 275) return "256GB";
+        if (gb >= 110 && gb <= 140) return "128GB";
+        return Math.Round(gb).ToString("0") + "GB";
+    }
+
+    private static string RoundVramGb(ulong bytes)
+    {
+        if (bytes < 1073741824UL) return "";
+        double gb = bytes / 1073741824d;
+        int[] std = new[] { 1, 2, 3, 4, 6, 8, 10, 12, 16, 20, 24, 32, 48 };
+        foreach (int v in std)
+            if (Math.Abs(gb - v) <= 0.35) return v + "GB";
+        return Math.Round(gb, 1).ToString("0.#") + "GB";
+    }
+
+    private static string ShortScreenLabel(string res, string refresh)
+    {
+        if (string.IsNullOrWhiteSpace(res)) return "Chưa đọc được";
+        string tag = res;
+        if (res.Contains("3840 × 2160") || res.Contains("3840 × 2400")) tag = "4K UHD";
+        else if (res.Contains("2880 × 1800") || res.Contains("2560 × 1600") || res.Contains("2560 × 1440")) tag = "2K QHD";
+        else if (res.Contains("1920 × 1200")) tag = "FHD+";
+        else if (res.Contains("1920 × 1080")) tag = "Full HD";
+        else if (res.Contains("1366 × 768")) tag = "HD";
+        return string.IsNullOrWhiteSpace(refresh) ? tag : (tag + " · " + refresh);
+    }
+
     private static List<GpuInfo> ReadAllGpus()
     {
         var dxgi = HardwareDetails.ReadVideoMemory();
@@ -1990,22 +2036,36 @@ internal sealed class WinDesk : Form
         var driverIssues = HardwareTester.CheckDriverIssues();
         string activation = ReadWindowsActivation();
 
-        string cpuTitle = string.Join(" / ", processors.Select(c => c.Name)).Replace("(R)", "").Replace("(TM)", "").Replace("  ", " ").Trim();
+        string cpuRaw = string.Join(" / ", processors.Select(c => c.Name)).Replace("(R)", "").Replace("(TM)", "").Replace("  ", " ").Trim();
+        string cpuTitle = string.Join(" / ", processors.Select(c => CleanCpuRetail(c.Name)));
         string cpuSub = string.Join(" · ", processors.Select(c =>
         {
-            string gen = CpuGenerationYear(c.Name);
-            return (gen != "" ? gen + " · " : "") + c.Cores + " nhân · " + c.Threads + " luồng";
+            string gen = CpuGenerationYear(c.Name).Replace("Đời ", "Thế hệ ");
+            return (gen != "" ? gen + " · " : "") + c.Cores + " nhân " + c.Threads + " luồng";
         }));
-        string ramSub = string.Join(" · ", new[] { ramSlots, ramUpgrade, ramSpeeds.Length > 0 ? string.Join("/", ramSpeeds) + " MT/s" : "" }.Where(v => !string.IsNullOrWhiteSpace(v)));
-        string diskSub = string.Join(" · ", new[] { diskNotes, storageHealth.Summary }.Where(v => !string.IsNullOrWhiteSpace(v)));
-        string scrTitle = primaryScreen == null ? "Chưa đọc được" : (primaryScreen.Resolution + " · " + primaryScreen.Refresh);
-        string scrSub = primaryScreen == null ? "" : primaryScreen.Description.Replace("\r\n", " · ");
-        string batTitle = battery.Health.HasValue ? ("Sức khỏe: " + battery.Health.Value + "%") : FirstLine(battery.Text);
+        string ramTitle = (ramGiB > 0 ? Math.Round(ramGiB).ToString("0") + "GB" : "RAM") + (ramTypes.Length > 0 ? " " + string.Join("/", ramTypes) : "");
+        string ramSub = string.Join(" · ", new[] { ramSlots, ramUpgrade, ramSpeeds.Length > 0 ? string.Join("/", ramSpeeds) + " MHz" : "" }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        double diskTotalGb = disk == null ? 0 : (Convert.ToDouble(disk.Total) / 1000000000.0);
+        double diskFreeGb = disk == null ? 0 : (Convert.ToDouble(disk.Free) / 1000000000.0);
+        bool isNvme = (diskSpec + " " + storageHealth.Details).IndexOf("NVMe", StringComparison.OrdinalIgnoreCase) >= 0;
+        bool isHdd = storageHealth.Details.IndexOf("HDD", StringComparison.OrdinalIgnoreCase) >= 0 && storageHealth.Details.IndexOf("SSD", StringComparison.OrdinalIgnoreCase) < 0;
+        string diskType = isNvme ? "SSD NVMe" : (isHdd ? "HDD" : "SSD");
+        string diskTitle = (diskTotalGb > 0 ? RoundRetailGb(diskTotalGb) + " " + diskType : diskSpec);
+        string diskSub = (diskTotalGb > 0 ? ("Trống " + Math.Round(diskFreeGb) + "GB / " + Math.Round(diskTotalGb) + "GB · ") : "") + storageHealth.Summary;
+        string scrTitle = primaryScreen == null ? "Chưa đọc được" : ShortScreenLabel(primaryScreen.Resolution, primaryScreen.Refresh);
+        string scrSub = primaryScreen == null ? "" : string.Join(" · ", new[] {
+            primaryScreen.Resolution,
+            (primaryScreen.Panel != "chưa xác định" && !string.IsNullOrWhiteSpace(primaryScreen.Panel)) ? primaryScreen.Panel : "",
+            !string.IsNullOrWhiteSpace(primaryScreen.Gamut) ? primaryScreen.Gamut.Replace(" (ước tính từ EDID)", "") : ""
+        }.Where(v => !string.IsNullOrWhiteSpace(v)));
+        string batTitle = battery.Health.HasValue ? ("Pin " + battery.Health.Value + "%") : FirstLine(battery.Text);
         string batSub = FirstLine(battery.Text);
-        string gpuTitle = gpus.Count > 0
-            ? (gpus[0].CleanName + (gpus[0].VramBytes >= 1073741824UL ? " (" + Math.Round(gpus[0].VramBytes / 1073741824d, 1).ToString("0.#") + " GB)" : ""))
-            : "GPU";
-        string gpuSub = gpus.Count > 0 ? string.Join("  |  ", gpus.Select(g => g.DisplayLine.Replace("\r\n", " · "))) : "";
+        string gpuVramShort = gpus.Count > 0 ? RoundVramGb(gpus[0].VramBytes) : "";
+        string gpuClean = gpus.Count > 0 ? Regex.Replace(gpus[0].CleanName, @"^(NVIDIA|AMD)\s+", "", RegexOptions.IgnoreCase) : "GPU";
+        string gpuTitle = gpus.Count > 0 ? (gpuClean + (gpuVramShort != "" ? " " + gpuVramShort : "")) : "GPU";
+        string gpuSub = gpus.Count > 1
+            ? ("Card rời + " + string.Join(" + ", gpus.Skip(1).Select(g => g.CleanName)))
+            : (gpus.Count == 1 ? (gpus[0].IsDiscrete ? "Card đồ họa rời" : "Đồ họa tích hợp") : "");
 
         // Badges
         var badges = new List<string>();
@@ -2071,11 +2131,11 @@ internal sealed class WinDesk : Form
         sb.Append("\"cpuTitle\":\"").Append(LiquidShell.JsonEsc(cpuTitle)).Append("\",");
         sb.Append("\"cpuSub\":\"").Append(LiquidShell.JsonEsc(cpuSub)).Append("\",");
         sb.Append("\"ramPct\":").Append(ramUsage.HasValue ? ramUsage.Value.ToString() : "null").Append(",");
-        sb.Append("\"ramTitle\":\"").Append(LiquidShell.JsonEsc(ramSpec)).Append("\",");
+        sb.Append("\"ramTitle\":\"").Append(LiquidShell.JsonEsc(ramTitle)).Append("\",");
         sb.Append("\"ramSub\":\"").Append(LiquidShell.JsonEsc(ramSub)).Append("\",");
         sb.Append("\"diskPct\":").Append(diskUsage.HasValue ? diskUsage.Value.ToString() : "null").Append(",");
         sb.Append("\"diskBadge\":\"").Append(LiquidShell.JsonEsc(storageHealth.Summary)).Append("\",");
-        sb.Append("\"diskTitle\":\"").Append(LiquidShell.JsonEsc(diskSpec)).Append("\",");
+        sb.Append("\"diskTitle\":\"").Append(LiquidShell.JsonEsc(diskTitle)).Append("\",");
         sb.Append("\"diskSub\":\"").Append(LiquidShell.JsonEsc(diskSub)).Append("\",");
         sb.Append("\"scrBadge\":\"").Append(LiquidShell.JsonEsc(primaryScreen == null ? "" : primaryScreen.Refresh)).Append("\",");
         sb.Append("\"scrTitle\":\"").Append(LiquidShell.JsonEsc(scrTitle)).Append("\",");
